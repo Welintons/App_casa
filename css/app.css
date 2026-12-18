@@ -1,0 +1,9 @@
+        body { font-family: 'Inter', sans-serif; }
+        .finance-pane { min-width: 0; animation: financePaneIn .18s ease-out; }
+        .finance-pane[hidden] { display: none !important; }
+        @keyframes financePaneIn { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+        #sidebar { transition: width 0.25s ease, transform 0.25s ease; }
+        /* Ajuste do Tom Select para o modo escuro do Tailwind */
+        .dark .ts-wrapper.single .ts-control { background-color: #0f172a; color: #f8fafc; border-color: #334155; }
+        .dark .ts-dropdown { background-color: #0f172a; color: #f8fafc; border-color: #334155; }
+        .dark .ts-dropdown .option:hover, .dark .ts-dropdown .option.active { background-color: #1e293b; color: #fff; }
