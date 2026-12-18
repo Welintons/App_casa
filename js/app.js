@@ -1442,3 +1442,45 @@
         function escapeHtml(str) {
             return String(str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&quot;");
         }
+
+        // ===== Atalhos rápidos =====
+        function quickDeposit() {
+            switchTab('visao');
+            setTimeout(() => {
+                const input = document.getElementById('globalDepositInput');
+                if (input) {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    input.focus({ preventScroll: true });
+                }
+            }, 150);
+        }
+
+        function openQuickExpense() {
+            if (!appState.boxes || appState.boxes.length === 0) {
+                showAlert('Atenção', 'Crie uma caixinha primeiro para registrar um gasto.', 'warning');
+                return;
+            }
+            const select = document.getElementById('quickExpenseBox');
+            select.innerHTML = [...appState.boxes]
+                .sort((a, b) => (b.balance || 0) - (a.balance || 0))
+                .map(b => `<option value="${b.id}">${b.name} — ${formatBRL(b.balance || 0)}</option>`)
+                .join('');
+            document.getElementById('quickExpenseAmount').value = '';
+            document.getElementById('quickExpenseDesc').value = '';
+            document.getElementById('quickExpenseModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('quickExpenseAmount').focus(), 100);
+        }
+
+        function closeQuickExpense() {
+            document.getElementById('quickExpenseModal').classList.add('hidden');
+        }
+
+        async function handleQuickExpense(e) {
+            e.preventDefault();
+            document.getElementById('txBoxId').value = document.getElementById('quickExpenseBox').value;
+            document.getElementById('txAmountInput').value = document.getElementById('quickExpenseAmount').value;
+            document.getElementById('txDescInput').value = document.getElementById('quickExpenseDesc').value;
+            setTxType('withdraw');
+            closeQuickExpense();
+            await handleTxSubmit(e);
+        }

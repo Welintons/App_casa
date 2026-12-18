@@ -2,11 +2,19 @@
 <html lang="pt-BR" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#16a34a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="App da Casa">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
     <title>Super App Residencial: Gestão & Pedidos</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=1"></script>
+    <script src="js/tailwind-config.js?v=2"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -28,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=1">
+    <link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -94,6 +102,9 @@
                 </div>
 
                 <div class="flex items-center gap-2">
+                    <button onclick="installApp()" id="installAppBtn" title="Instalar o app no celular" class="hidden py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white rounded-xl transition-all font-bold items-center gap-1.5 text-xs shadow-sm">
+                        <i class="fa-solid fa-download text-base"></i> <span class="hidden sm:inline">Instalar app</span>
+                    </button>
                     <button onclick="triggerTelegramReport()" id="btnTelegramReport" title="Disparar Relatório no Telegram" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition-all font-bold flex items-center gap-1.5 text-xs shadow-sm">
                         <i class="fa-brands fa-telegram text-base"></i> <span class="hidden sm:inline">Receber Relatório</span>
                     </button>
@@ -108,11 +119,19 @@
             </div>
         </header>
 
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-6 space-y-5">
             <div class="finance-tab-panes space-y-5">
 
                 <!-- PANE 1: VISÃO GERAL -->
                 <section class="finance-pane active space-y-4" data-pane="visao" aria-label="Visão geral">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="quickDeposit()" class="py-4 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
+                            <i class="fa-solid fa-circle-plus text-xl"></i> Entrada
+                        </button>
+                        <button onclick="openQuickExpense()" class="py-4 px-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
+                            <i class="fa-solid fa-circle-minus text-xl"></i> Gasto
+                        </button>
+                    </div>
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <div class="bg-gradient-to-br from-brand-600 to-emerald-800 text-white p-5 rounded-2xl shadow-md relative overflow-hidden flex flex-col justify-between">
                             <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold"><i class="fa-solid fa-piggy-bank"></i></div>
@@ -690,7 +709,58 @@
     </div>
 
     <!-- JavaScript Avançado (Supabase + Ferramentas Integradas) -->
-    <script src="js/config.js?v=1"></script>
-    <script src="js/app.js?v=1"></script>
+    <!-- Barra de atalhos rápidos (celular) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-800/95 backdrop-blur border-t border-slate-200 dark:border-slate-700" style="padding-bottom: env(safe-area-inset-bottom)">
+        <div class="grid grid-cols-4">
+            <button onclick="switchTab('visao')" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 active:text-brand-600">
+                <i class="fa-solid fa-house text-lg"></i>Início
+            </button>
+            <button onclick="quickDeposit()" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-600 active:scale-95 transition-transform">
+                <i class="fa-solid fa-circle-plus text-lg"></i>Entrada
+            </button>
+            <button onclick="openQuickExpense()" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-rose-600 active:scale-95 transition-transform">
+                <i class="fa-solid fa-circle-minus text-lg"></i>Gasto
+            </button>
+            <button onclick="openOrderModal()" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-amber-600 active:scale-95 transition-transform">
+                <i class="fa-solid fa-cart-plus text-lg"></i>Pedido
+            </button>
+        </div>
+    </nav>
+
+    <!-- Modal: Gasto Rápido -->
+    <div id="quickExpenseModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-slate-800 dark:text-white text-base flex items-center gap-2">
+                    <i class="fa-solid fa-circle-minus text-rose-500"></i> Gasto rápido
+                </h3>
+                <button onclick="closeQuickExpense()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleQuickExpense(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Sai de qual caixinha?</label>
+                    <select id="quickExpenseBox" required class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Valor (R$)</label>
+                    <input type="number" step="0.01" min="0.01" id="quickExpenseAmount" required placeholder="0,00" inputmode="decimal"
+                        class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição (opcional)</label>
+                    <input type="text" id="quickExpenseDesc" placeholder="Ex: Mercado, farmácia..."
+                        class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeQuickExpense()" class="w-1/2 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium text-xs">Cancelar</button>
+                    <button type="submit" class="w-1/2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md">Registrar gasto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/config.js?v=2"></script>
+    <script src="js/app.js?v=2"></script>
+    <script src="js/pwa.js?v=2"></script>
 </body>
-</html> 
+</html>
