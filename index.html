@@ -14,7 +14,7 @@
     <title>Super App Residencial: Gestão & Pedidos</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=2"></script>
+    <script src="js/tailwind-config.js?v=3"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=2">
+    <link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -196,7 +196,7 @@
                                         class="w-full pl-10 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-800 dark:text-white text-xs font-semibold">
                                 </div>
                                 <button type="submit" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-filter-circle-dollar"></i> Distribuir
+                                    <i class="fa-solid fa-eye"></i> Pré-visualizar
                                 </button>
                             </form>
                         </div>
@@ -660,6 +660,36 @@
         </div>
     </div>
 
+    <!-- Modal: Prévia do Aporte -->
+    <div id="aportePreviewModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-brand-50 dark:bg-brand-950/30">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-eye text-brand-600 dark:text-brand-400 text-xl"></i>
+                    <div>
+                        <h3 class="font-bold text-slate-800 dark:text-white text-base leading-tight">Prévia do Aporte</h3>
+                        <p id="aportePreviewTotalText" class="text-xs text-brand-700 dark:text-brand-300">Aporte total: R$ 0,00</p>
+                    </div>
+                </div>
+                <button onclick="closeAportePreview()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                <div id="aportePreviewNoticeBox" class="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 space-y-1"></div>
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Como vai ficar cada caixinha</h4>
+                    <div id="aportePreviewList" class="space-y-2"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-circle-info"></i> Nada foi movimentado ainda. Confira e confirme para distribuir.</p>
+            </div>
+            <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex gap-2">
+                <button onclick="closeAportePreview()" class="w-1/2 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs">Voltar e ajustar</button>
+                <button onclick="confirmAportePreview()" id="aportePreviewConfirmBtn" class="w-1/2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-check"></i> Confirmar aporte
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Relatório Spillover -->
     <div id="spilloverReportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
@@ -759,8 +789,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=2"></script>
-    <script src="js/app.js?v=2"></script>
-    <script src="js/pwa.js?v=2"></script>
+    <script src="js/config.js?v=3"></script>
+    <script src="js/app.js?v=3"></script>
+    <script src="js/pwa.js?v=3"></script>
 </body>
 </html>

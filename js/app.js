@@ -960,17 +960,9 @@
             `;
         }
 
-        async function handleGlobalDeposit(e) {
-            e.preventDefault();
-            const input = document.getElementById('globalDepositInput');
-            const totalDeposit = parseFloat(input.value);
+        let pendingAporte = null;
 
-            if (!totalDeposit || totalDeposit <= 0) return;
-            if (appState.boxes.length === 0) {
-                showAlert('Atenção', 'Crie ao menos uma caixa primeiro!', 'warning');
-                return;
-            }
-
+        function computeAllocations(totalDeposit) {
             let remainingDeposit = totalDeposit;
             let allocations = {};
             appState.boxes.forEach(b => allocations[b.id] = 0);
@@ -1023,6 +1015,62 @@
                 if (!newlyFilledInThisRound) { remainingDeposit = 0; break; }
             }
 
+            return { allocations, overflowOccurred };
+        }
+
+        function handleGlobalDeposit(e) {
+            e.preventDefault();
+            const input = document.getElementById('globalDepositInput');
+            const totalDeposit = parseFloat(input.value);
+
+            if (!totalDeposit || totalDeposit <= 0) return;
+            if (appState.boxes.length === 0) {
+                showAlert('Atenção', 'Crie ao menos uma caixa primeiro!', 'warning');
+                return;
+            }
+
+            const { allocations, overflowOccurred } = computeAllocations(totalDeposit);
+            pendingAporte = { totalDeposit, allocations, overflowOccurred };
+            showAportePreview(totalDeposit, allocations, overflowOccurred);
+        }
+
+        function showAportePreview(total, allocations, overflowOccurred) {
+            document.getElementById('aportePreviewTotalText').innerText = `Aporte total: ${formatBRL(total)}`;
+            document.getElementById('aportePreviewNoticeBox').innerHTML = overflowOccurred ?
+                `<div class="font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-bolt"></i> Transbordamento!</div><p>Alguma caixinha vai encher a meta e o excedente vai para a Reserva.</p>` :
+                `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> Distribuição proporcional</div><p>Cada caixinha recebe conforme a porcentagem dela.</p>`;
+
+            document.getElementById('aportePreviewList').innerHTML = appState.boxes.map(box => {
+                const rec = allocations[box.id] || 0;
+                const newBalance = (box.balance || 0) + rec;
+                const fillsTarget = !box.isReserve && box.target > 0 && (box.balance || 0) < box.target && newBalance >= box.target - 0.001;
+                const targetText = box.target > 0 ? ` de ${formatBRL(box.target)}` : '';
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec <= 0 ? 'opacity-50' : ''}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background-color: ${box.color}"><i class="fa-solid ${box.icon}"></i></div>
+                            <div>
+                                <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
+                                <span class="text-[10px] text-slate-400">${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}</span>
+                            </div>
+                        </div>
+                        <span class="font-extrabold text-xs ${rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('aportePreviewModal').classList.remove('hidden');
+        }
+
+        function closeAportePreview() {
+            pendingAporte = null;
+            document.getElementById('aportePreviewModal').classList.add('hidden');
+        }
+
+        async function confirmAportePreview() {
+            if (!pendingAporte) return;
+            const { totalDeposit, allocations, overflowOccurred } = pendingAporte;
+            pendingAporte = null;
+            document.getElementById('aportePreviewModal').classList.add('hidden');
             for (let box of appState.boxes) {
                 const addedAmount = allocations[box.id] || 0;
                 if (addedAmount > 0) {
@@ -1042,7 +1090,7 @@
             }
 
             loadFromSupabase();
-            input.value = '';
+            document.getElementById('globalDepositInput').value = '';
             showSpilloverReport(totalDeposit, allocations, overflowOccurred);
         }
 
