@@ -7,3 +7,53 @@
         .dark .ts-wrapper.single .ts-control { background-color: #0f172a; color: #f8fafc; border-color: #334155; }
         .dark .ts-dropdown { background-color: #0f172a; color: #f8fafc; border-color: #334155; }
         .dark .ts-dropdown .option:hover, .dark .ts-dropdown .option.active { background-color: #1e293b; color: #fff; }
+
+/* ===== Polimento visual (moderno premium, sem mudar layout) ===== */
+body {
+    background: linear-gradient(180deg, #f0fdf4 0%, #f8fafc 220px);
+    -webkit-tap-highlight-color: transparent;
+}
+.dark body, body.dark { background: #0f172a; }
+html.dark body { background: linear-gradient(180deg, #052e16 0%, #0f172a 240px); }
+
+/* Cards mais macios */
+.finance-pane .bg-white, .finance-pane .dark\:bg-slate-800 {
+    border-radius: 1.25rem;
+}
+.finance-pane .shadow-sm {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .12);
+}
+html.dark .finance-pane .shadow-sm {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .5);
+}
+
+/* Saldo com presença */
+#totalBalance {
+    font-size: 2.4rem;
+    letter-spacing: -.02em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .18);
+}
+
+/* Botões que respondem ao toque */
+button { transition: transform .12s ease, background-color .15s ease, box-shadow .15s ease; }
+button:active { transform: scale(.97); }
+
+/* Modais sobem suave */
+@keyframes modalIn {
+    from { opacity: 0; transform: translateY(14px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.fixed.inset-0.z-50:not(.hidden) > div { animation: modalIn .22s ease-out; }
+
+/* Inputs mais amigáveis */
+input, select, textarea { font-size: 16px; }
+@media (min-width: 768px) { input, select, textarea { font-size: inherit; } }
+input:focus, select:focus, textarea:focus { outline: none; }
+
+/* Barra de rolagem discreta */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, .35); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Sidebar com leve profundidade */
+#sidebar { box-shadow: 4px 0 24px -12px rgba(15, 23, 42, .15); }
