@@ -57,3 +57,60 @@ input:focus, select:focus, textarea:focus { outline: none; }
 
 /* Sidebar com leve profundidade */
 #sidebar { box-shadow: 4px 0 24px -12px rgba(15, 23, 42, .15); }
+
+/* ===== Visual v2: mudanças que dá pra ver ===== */
+body {
+    background: linear-gradient(180deg, #bbf7d0 0%, #f0fdf4 180px, #f8fafc 420px) !important;
+}
+html.dark body {
+    background: linear-gradient(180deg, #064e3b 0%, #0f172a 320px) !important;
+}
+header {
+    background: rgba(255, 255, 255, .82) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+html.dark header { background: rgba(30, 41, 59, .82) !important; }
+
+/* Card do saldo vira o herói da tela */
+.finance-pane .bg-gradient-to-br.from-brand-600 {
+    background: linear-gradient(135deg, #059669 0%, #16a34a 45%, #0f766e 100%) !important;
+    border-radius: 1.75rem !important;
+    padding: 1.75rem !important;
+    box-shadow: 0 20px 40px -18px rgba(5, 150, 105, .55) !important;
+}
+#totalBalance { font-size: 3rem !important; line-height: 1.05; }
+
+/* Cards bem mais arredondados e com borda suave */
+.finance-pane .bg-white, .finance-pane .dark\:bg-slate-800 {
+    border-radius: 1.5rem !important;
+    border-color: rgba(22, 163, 74, .12) !important;
+}
+
+/* Botões Entrada/Gasto maiores e com degradê */
+button[onclick="quickDeposit()"].bg-emerald-600,
+button[onclick="openQuickExpense()"].bg-rose-600 {
+    padding-top: 1.15rem !important;
+    padding-bottom: 1.15rem !important;
+    border-radius: 1.5rem !important;
+    font-size: 1.05rem !important;
+}
+button[onclick="quickDeposit()"].bg-emerald-600 {
+    background: linear-gradient(135deg, #10b981, #15803d) !important;
+    box-shadow: 0 14px 28px -12px rgba(16, 185, 129, .6) !important;
+}
+button[onclick="openQuickExpense()"].bg-rose-600 {
+    background: linear-gradient(135deg, #f43f5e, #be123c) !important;
+    box-shadow: 0 14px 28px -12px rgba(244, 63, 94, .6) !important;
+}
+
+/* Barra inferior flutuante estilo app moderno */
+nav.md\:hidden.fixed.bottom-0 {
+    left: .75rem !important;
+    right: .75rem !important;
+    bottom: .75rem !important;
+    border-radius: 1.5rem !important;
+    border: 1px solid rgba(22, 163, 74, .15) !important;
+    box-shadow: 0 18px 36px -14px rgba(15, 23, 42, .35) !important;
+    overflow: hidden;
+}
