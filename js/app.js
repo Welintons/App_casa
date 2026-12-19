@@ -71,10 +71,22 @@
             }
         }
 
-        function initSupabase(url, key) {
+        async function initSupabase(url, key) {
             try {
                 supabaseClient = supabase.createClient(url, key);
                 document.getElementById('dbStatusIndicator').innerHTML = `<span class="text-emerald-500 font-bold"><i class="fa-solid fa-circle text-[8px]"></i> Supabase Conectado</span>`;
+                const recursos = (window.APP_CONFIG && window.APP_CONFIG.recursos) || {};
+                if (recursos.comprovante) {
+                    const wrap = document.getElementById('quickExpenseReceiptWrap');
+                    if (wrap) wrap.classList.remove('hidden');
+                }
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                updateAuthUI(session);
+                supabaseClient.auth.onAuthStateChange((_event, newSession) => {
+                    updateAuthUI(newSession);
+                    if (newSession) loadFromSupabase();
+                });
+                if (recursos.loginObrigatorio && !session) return; // tela de login já aparece
                 loadFromSupabase();
             } catch(e) {
                 console.error(e);
@@ -151,11 +163,11 @@
                 }));
 
                 appState.debts = (debtsRes.data || []).map(d => ({
-                    id: d.id, name: d.name, amount: parseFloat(d.amount), dueDate: d.due_date, paid: !!d.paid
+                    id: d.id, name: d.name, amount: parseFloat(d.amount), dueDate: d.due_date, paid: !!d.paid, recorrente: !!d.recorrente
                 }));
 
                 appState.history = (historyRes.data || []).map(h => ({
-                    id: h.id, boxName: h.box_name, type: h.type, amount: parseFloat(h.amount), description: h.description, timestamp: h.timestamp
+                    id: h.id, boxName: h.box_name, type: h.type, amount: parseFloat(h.amount), description: h.description, timestamp: h.timestamp, comprovante: h.comprovante_url || null, autor: h.autor || null
                 }));
 
                 renderApp();
@@ -700,11 +712,13 @@
                 modalTitle.innerText = 'Editar Dívida';
                 document.getElementById('debtNameInput').value = debt.name;
                 document.getElementById('debtAmountInput').value = debt.amount;
+                document.getElementById('debtRecurringInput').checked = !!debt.recorrente;
                 if (flatpickrInstance) flatpickrInstance.setDate(debt.dueDate);
             } else {
                 modalTitle.innerText = 'Adicionar Dívida / Conta';
                 document.getElementById('debtNameInput').value = '';
                 document.getElementById('debtAmountInput').value = '';
+                document.getElementById('debtRecurringInput').checked = false;
                 if (flatpickrInstance) flatpickrInstance.setDate(new Date());
             }
             document.getElementById('debtModal').classList.remove('hidden');
@@ -722,6 +736,9 @@
             if (!name || !amount) return;
 
             const debtData = { name, amount, due_date: dueDate };
+            if (window.APP_CONFIG && window.APP_CONFIG.recursos && window.APP_CONFIG.recursos.recorrencia) {
+                debtData.recorrente = document.getElementById('debtRecurringInput').checked;
+            }
 
             if (supabaseClient) {
                 if (id) {
@@ -746,8 +763,20 @@
             if (supabaseClient) {
                 const queryId = isNaN(id) ? id : Number(id);
                 await supabaseClient.from('dividas_pendentes').update({ paid: debt.paid }).eq('id', queryId);
+                // Conta recorrente paga gera a do mês que vem
+                if (debt.paid && debt.recorrente && debt.dueDate) {
+                    const nextDue = dayjs(debt.dueDate).add(1, 'month').format('YYYY-MM-DD');
+                    const jaExiste = appState.debts.some(d => d.name === debt.name && d.dueDate === nextDue);
+                    if (!jaExiste) {
+                        await supabaseClient.from('dividas_pendentes').insert([{
+                            id: 'd_' + Date.now(), name: debt.name, amount: debt.amount,
+                            due_date: nextDue, paid: false, recorrente: true
+                        }]);
+                        showAlert('Conta recorrente', `Próxima "${debt.name}" criada para ${dayjs(nextDue).format('DD/MM/YYYY')}.`, 'success');
+                    }
+                }
             }
-            renderApp();
+            loadFromSupabase();
         }
 
         function editDebtItem(id) { openDebtModal(id); }
@@ -1173,9 +1202,16 @@
             if (supabaseClient) {
                 const boxQueryId = isNaN(box.id) ? box.id : Number(box.id);
                 await supabaseClient.from('caixas_financeiras').update({ balance: box.balance }).eq('id', boxQueryId);
-                await supabaseClient.from('historico_movimentacoes').insert([{
+                const histData = {
                     id: 'h_' + Date.now(), box_name: box.name, type: type, amount: amount, description: desc, timestamp: new Date().toISOString()
-                }]);
+                };
+                if (window.APP_CONFIG.recursos && window.APP_CONFIG.recursos.comprovante) {
+                    if (window.pendingReceiptPath) histData.comprovante_url = window.pendingReceiptPath;
+                    const { data: { user } } = await supabaseClient.auth.getUser();
+                    if (user) histData.autor = user.email;
+                }
+                window.pendingReceiptPath = null;
+                await supabaseClient.from('historico_movimentacoes').insert([histData]);
             }
 
             loadFromSupabase();
@@ -1531,6 +1567,17 @@
             document.getElementById('txDescInput').value = document.getElementById('quickExpenseDesc').value;
             setTxType('withdraw');
             closeQuickExpense();
+            const fileInput = document.getElementById('quickExpenseReceipt');
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (file && supabaseClient && window.APP_CONFIG.recursos && window.APP_CONFIG.recursos.comprovante) {
+                try {
+                    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+                    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                    const { error } = await supabaseClient.storage.from('comprovantes').upload(path, file);
+                    if (!error) window.pendingReceiptPath = path;
+                } catch (err) { console.warn('Comprovante não subiu:', err); }
+                fileInput.value = '';
+            }
             await handleTxSubmit(e);
         }
 
@@ -1611,4 +1658,43 @@
             });
             downloadFile(`app-da-casa-${dayjs().format('YYYY-MM-DD')}.csv`, '\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8');
             showAlert('Planilha pronta', 'Histórico e saldos exportados. Abre no Excel ou Google Planilhas.', 'success');
+        }
+
+
+        // ===== Login =====
+        function updateAuthUI(session) {
+            const recursos = (window.APP_CONFIG && window.APP_CONFIG.recursos) || {};
+            const loginScreen = document.getElementById('loginScreen');
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (recursos.loginObrigatorio && !session) {
+                loginScreen.classList.remove('hidden');
+                loginScreen.classList.add('flex');
+            } else {
+                loginScreen.classList.add('hidden');
+                loginScreen.classList.remove('flex');
+            }
+            if (logoutBtn) logoutBtn.classList.toggle('hidden', !session);
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginBtn');
+            errorEl.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerText = 'Entrando...';
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            btn.disabled = false;
+            btn.innerText = 'Entrar';
+            if (error) {
+                errorEl.innerText = 'E-mail ou senha incorretos. Confira e tente de novo.';
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        async function logoutApp() {
+            if (supabaseClient) await supabaseClient.auth.signOut();
+            location.reload();
         }
