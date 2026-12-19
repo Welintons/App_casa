@@ -7,8 +7,8 @@ window.APP_CONFIG = {
     // Recursos que dependem do script SQL no Supabase.
     // Ligar (true) só depois de rodar o script e criar os usuários.
     recursos: {
-        loginObrigatorio: false,
-        recorrencia: false,
-        comprovante: false
+        loginObrigatorio: true,
+        recorrencia: true,
+        comprovante: true
     }
 };
