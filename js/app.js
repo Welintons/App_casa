@@ -272,6 +272,7 @@
             renderDebts();
             renderHistory();
             renderMetrics();
+            renderAlerts();
             updateChart();
         }
 
@@ -1531,4 +1532,83 @@
             setTxType('withdraw');
             closeQuickExpense();
             await handleTxSubmit(e);
+        }
+
+
+        // ===== Alertas da Visão Geral =====
+        function renderAlerts() {
+            const card = document.getElementById('alertsCard');
+            const list = document.getElementById('alertsList');
+            if (!card || !list) return;
+            const alerts = [];
+            const today = dayjs().startOf('day');
+
+            (appState.debts || []).filter(d => !d.paid && d.dueDate).forEach(d => {
+                const due = dayjs(d.dueDate).startOf('day');
+                const days = due.diff(today, 'day');
+                if (days < 0) alerts.push({ icon: 'fa-triangle-exclamation', color: 'text-rose-600', tab: 'dividas', text: `<strong>${escapeHtml(d.name)}</strong> venceu há ${Math.abs(days)} dia(s) — ${formatBRL(d.amount)}` });
+                else if (days === 0) alerts.push({ icon: 'fa-clock', color: 'text-rose-600', tab: 'dividas', text: `<strong>${escapeHtml(d.name)}</strong> vence <strong>hoje</strong> — ${formatBRL(d.amount)}` });
+                else if (days <= 3) alerts.push({ icon: 'fa-clock', color: 'text-amber-600', tab: 'dividas', text: `<strong>${escapeHtml(d.name)}</strong> vence em ${days} dia(s) — ${formatBRL(d.amount)}` });
+            });
+
+            (appState.pantry || []).forEach(item => {
+                if (item.qty <= 0) alerts.push({ icon: 'fa-basket-shopping', color: 'text-rose-600', tab: 'despensa', text: `<strong>${escapeHtml(item.name)}</strong> acabou na despensa` });
+                else if (item.ideal && item.qty < item.ideal * 0.4) alerts.push({ icon: 'fa-basket-shopping', color: 'text-amber-600', tab: 'despensa', text: `<strong>${escapeHtml(item.name)}</strong> está acabando (${item.qty} ${escapeHtml(item.unit || '')})` });
+            });
+
+            const pendingOrders = (appState.orders || []).filter(o => o.status === 'pending');
+            if (pendingOrders.length > 0) {
+                alerts.push({ icon: 'fa-cart-shopping', color: 'text-amber-600', tab: 'pedidos', text: `${pendingOrders.length} pedido(s) pendente(s) na lista` });
+            }
+
+            if (alerts.length === 0) { card.classList.add('hidden'); list.innerHTML = ''; return; }
+            card.classList.remove('hidden');
+            list.innerHTML = alerts.slice(0, 6).map(a => `
+                <button onclick="switchTab('${a.tab}')" class="w-full text-left flex items-center gap-2 p-2 rounded-lg bg-white/60 dark:bg-slate-900/40 hover:bg-white dark:hover:bg-slate-900 transition-colors text-slate-700 dark:text-slate-200">
+                    <i class="fa-solid ${a.icon} ${a.color}"></i><span>${a.text}</span>
+                </button>`).join('');
+        }
+
+        // ===== Backup / Exportação =====
+        function downloadFile(filename, content, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportBackupJSON() {
+            const backup = {
+                exportadoEm: new Date().toISOString(),
+                caixinhas: appState.boxes,
+                despensa: appState.pantry,
+                pedidos: appState.orders,
+                dividas: appState.debts,
+                historico: appState.history
+            };
+            downloadFile(`app-da-casa-backup-${dayjs().format('YYYY-MM-DD')}.json`, JSON.stringify(backup, null, 2), 'application/json');
+            showAlert('Backup pronto', 'Arquivo completo baixado. Guarde ele num lugar seguro.', 'success');
+        }
+
+        function exportBackupCSV() {
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const lines = ['Data;Caixinha;Tipo;Valor;Descricao'];
+            (appState.history || []).forEach(item => {
+                lines.push([
+                    dayjs(item.timestamp).format('DD/MM/YYYY HH:mm'),
+                    esc(item.boxName),
+                    item.type === 'deposit' ? 'Entrada' : 'Saida',
+                    (Number(item.amount) || 0).toFixed(2).replace('.', ','),
+                    esc(item.description || '')
+                ].join(';'));
+            });
+            lines.push('', 'Caixinha;Porcentagem;Saldo;Meta');
+            (appState.boxes || []).forEach(b => {
+                lines.push([esc(b.name), b.pct, (b.balance || 0).toFixed(2).replace('.', ','), b.target ? b.target.toFixed(2).replace('.', ',') : ''].join(';'));
+            });
+            downloadFile(`app-da-casa-${dayjs().format('YYYY-MM-DD')}.csv`, '\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8');
+            showAlert('Planilha pronta', 'Histórico e saldos exportados. Abre no Excel ou Google Planilhas.', 'success');
         }
