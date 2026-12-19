@@ -14,7 +14,7 @@
     <title>Super App Residencial: Gestão & Pedidos</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=11"></script>
+    <script src="js/tailwind-config.js?v=12"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=11">
+    <link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -233,9 +233,6 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400">Acompanhe a porcentagem de fechamento e o saldo de cada caixa</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="openPresetModal()" class="text-xs px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium transition-all flex items-center gap-1.5">
-                                <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i> Modelos
-                            </button>
                             <button onclick="openBoxModal()" class="py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-plus"></i> Nova Caixa
                             </button>
@@ -738,28 +735,6 @@
         </div>
     </div>
 
-    <!-- Modal: Presets -->
-    <div id="presetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-            <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-                <h3 class="font-bold text-slate-800 dark:text-white text-base">Modelos de Regras Financeiras</h3>
-                <button onclick="closePresetModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <div class="p-5 space-y-4">
-                <p class="text-xs text-slate-500">Escolha uma regra pré-definida. <strong class="text-rose-500">Isto substituirá suas caixas atuais!</strong></p>
-                <div class="space-y-3">
-                    <button onclick="applyPreset('50-30-20')" class="w-full p-4 border border-slate-200 dark:border-slate-700 rounded-xl text-left hover:border-brand-500 hover:bg-brand-50/30 transition-all flex justify-between items-center group">
-                        <div>
-                            <h4 class="font-bold text-xs text-slate-800 dark:text-white group-hover:text-brand-600">Regra 50 / 30 / 20 com Casa & Supermercado</h4>
-                            <p class="text-[11px] text-slate-500 mt-0.5">50% Essenciais • 30% Lazer • 20% Reserva Infinita</p>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-brand-500 text-xs"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- JavaScript Avançado (Supabase + Ferramentas Integradas) -->
     <!-- Barra de atalhos rápidos (celular) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-800/95 backdrop-blur border-t border-slate-200 dark:border-slate-700" style="padding-bottom: env(safe-area-inset-bottom)">
@@ -837,8 +812,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=11"></script>
-    <script src="js/app.js?v=11"></script>
-    <script src="js/pwa.js?v=11"></script>
+    <script src="js/config.js?v=12"></script>
+    <script src="js/app.js?v=12"></script>
+    <script src="js/pwa.js?v=12"></script>
 </body>
 </html>

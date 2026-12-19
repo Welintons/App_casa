@@ -1430,39 +1430,6 @@
             }
         }
 
-        function openPresetModal() { document.getElementById('presetModal').classList.remove('hidden'); }
-        function closePresetModal() { document.getElementById('presetModal').classList.add('hidden'); }
-
-        async function applyPreset(key) {
-            const result = await Swal.fire({
-                title: 'Substituir Caixas?',
-                text: 'Deseja aplicar este modelo? Suas caixas atuais serão substituídas.',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#16a34a',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Sim, aplicar',
-                cancelButtonText: 'Cancelar'
-            });
-
-            if (result.isConfirmed) {
-                if (key === '50-30-20') {
-                    if (supabaseClient) {
-                        await supabaseClient.from('caixas_financeiras').delete().neq('id', 'abc');
-                        const presets = [
-                            { id: 'p1', name: 'Supermercado & Despensa', pct: 50, balance: 0, target: 1500, is_reserve: false, icon: 'fa-basket-shopping', color: '#16a34a' },
-                            { id: 'p2', name: 'Lazer e Estilo de Vida', pct: 30, balance: 0, target: 1000, is_reserve: false, icon: 'fa-gamepad', color: '#ec4899' },
-                            { id: 'p3', name: 'Caixa Reserva Infinita', pct: 20, balance: 0, target: null, is_reserve: true, icon: 'fa-shield-halved', color: '#eab308' }
-                        ];
-                        await supabaseClient.from('caixas_financeiras').insert(presets);
-                    }
-                }
-                loadFromSupabase();
-                closePresetModal();
-                showAlert('Sucesso', 'Modelo aplicado com sucesso!', 'success');
-            }
-        }
-
         async function clearHistory() {
             const result = await Swal.fire({
                 title: 'Limpar Histórico?',
