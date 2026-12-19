@@ -114,3 +114,85 @@ nav.md\:hidden.fixed.bottom-0 {
     box-shadow: 0 18px 36px -14px rgba(15, 23, 42, .35) !important;
     overflow: hidden;
 }
+
+/* ============================================================
+   Redesign Luna — preservando o verde da casa
+   ============================================================ */
+:root { --casa-verde: #16a34a; --casa-verde-claro: #22c55e; }
+body { font-family: 'Inter', system-ui, sans-serif; }
+
+/* Sidebar verde profunda */
+#sidebar {
+    background: linear-gradient(180deg, #14532d 0%, #166534 55%, #14532d 100%) !important;
+    border-right: none !important;
+}
+#sidebar h1 { color: #fff !important; }
+#sidebar p, #sidebar .text-slate-400, #sidebar .text-slate-500 { color: rgba(220, 252, 231, .75) !important; }
+#sidebar > div:first-child { border-bottom-color: rgba(255,255,255,.14) !important; }
+#sidebar > div:last-child { border-top-color: rgba(255,255,255,.14) !important; }
+.finance-tab { color: rgba(240, 253, 244, .85) !important; border-radius: 1rem !important; padding-top: .8rem !important; padding-bottom: .8rem !important; font-size: .82rem !important; }
+.finance-tab:hover { background: rgba(255,255,255,.12) !important; color: #fff !important; }
+.finance-tab.is-active {
+    background: #fff !important;
+    color: #14532d !important;
+    box-shadow: 0 10px 24px -10px rgba(0,0,0,.45);
+}
+.finance-tab.is-active i { color: #16a34a !important; }
+#sidebarToggleIcon { color: rgba(240,253,244,.8) !important; }
+
+/* Título da tela com presença */
+#currentTitle { font-size: 1.05rem !important; letter-spacing: .04em; }
+
+/* Caixinhas em grade */
+#boxesContainer { display: grid; gap: 1rem; }
+@media (min-width: 900px) { #boxesContainer { grid-template-columns: 1fr 1fr; } }
+.box-card { transition: transform .18s ease, box-shadow .18s ease; }
+.box-card:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -18px rgba(22, 163, 74, .35) !important; }
+
+/* Barra de progresso TOP */
+.box-progress-track {
+    height: 14px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, .18);
+}
+html.dark .box-progress-track { background: #1e293b; }
+.box-progress-fill {
+    height: 100%;
+    min-width: 14px;
+    border-radius: 999px;
+    position: relative;
+    transition: width .7s cubic-bezier(.22, 1, .36, 1);
+    box-shadow: 0 2px 8px rgba(34, 197, 94, .45);
+}
+.box-progress-fill::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,.28) 0 10px, transparent 10px 20px);
+    animation: progressStripes 1.1s linear infinite;
+}
+.box-progress-fill.is-full { background: linear-gradient(90deg, #f59e0b, #fbbf24, #fde68a) !important; }
+@keyframes progressStripes { from { background-position: 0 0; } to { background-position: 28px 0; } }
+
+/* Cards das outras telas acompanham */
+#pantryContainer > div, #ordersContainer > div, #debtsContainer > div, #historyList > div {
+    border-radius: 1.25rem !important;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+#pantryContainer > div:hover, #ordersContainer > div:hover, #debtsContainer > div:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px -16px rgba(15, 23, 42, .25) !important;
+}
+
+/* Modais redondinhos */
+.fixed.inset-0.z-50 > div { border-radius: 1.75rem !important; }
+
+/* Inputs com foco verde */
+input:focus, select:focus, textarea:focus {
+    border-color: var(--casa-verde-claro) !important;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .18) !important;
+}
+
+/* Login com a cara da casa */
+#loginScreen { background: linear-gradient(160deg, #14532d 0%, #16a34a 55%, #0f766e 100%) !important; }

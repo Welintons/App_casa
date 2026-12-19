@@ -366,7 +366,7 @@
             const container = document.getElementById('boxesContainer');
             if (appState.boxes.length === 0) {
                 container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
                         <i class="fa-solid fa-box-open text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
                         <p class="text-slate-500 text-xs font-medium">Nenhuma caixa cadastrada</p>
                         <button onclick="openBoxModal()" class="mt-2 text-xs text-brand-600 font-bold hover:underline">+ Criar primeira caixa</button>
@@ -376,51 +376,67 @@
             }
 
             container.innerHTML = appState.boxes.map(box => {
-                const isFull = !box.isReserve && box.target && box.balance >= box.target;
-                const progressPct = (!box.target || box.target <= 0) ? 100 : Math.min(100, (box.balance / box.target) * 100);
+                const hasTarget = box.target && box.target > 0;
+                const isFull = !box.isReserve && hasTarget && box.balance >= box.target;
+                const progressPct = !hasTarget ? 100 : Math.min(100, Math.max(0, (box.balance / box.target) * 100));
                 const formattedProgressPct = Math.round(progressPct * 10) / 10;
+                const falta = hasTarget ? Math.max(0, box.target - box.balance) : 0;
                 const boxIdStr = typeof box.id === 'string' ? `'${box.id}'` : box.id;
+                const color = box.color || '#16a34a';
 
                 return `
-                <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border ${isFull ? 'border-amber-400 dark:border-amber-500/50' : 'border-slate-200 dark:border-slate-700'} shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all relative overflow-hidden">
-                    <div class="flex items-center gap-3 min-w-0 flex-1">
-                        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0" style="background-color: ${box.color}">
-                            <i class="fa-solid ${box.icon} text-sm"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2">
-                                <h3 class="font-bold text-slate-800 dark:text-white text-xs truncate">${escapeHtml(box.name)}</h3>
-                                <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">Alocação: ${box.pct}%</span>
-                                ${isFull ? `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 shrink-0">Meta Atingida</span>` : ''}
-                                ${box.isReserve ? `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 shrink-0">Reserva</span>` : ''}
+                <article class="box-card bg-white dark:bg-slate-800 rounded-3xl border ${isFull ? 'border-amber-300 dark:border-amber-500/50' : 'border-slate-200/80 dark:border-slate-700'} shadow-sm p-5 relative overflow-hidden">
+                    <div class="absolute inset-x-0 top-0 h-1.5" style="background: linear-gradient(90deg, ${color}, #22c55e)"></div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-lg" style="background: linear-gradient(135deg, ${color}, #16a34a); box-shadow: 0 10px 20px -8px ${color}">
+                                <i class="fa-solid ${box.icon} text-lg"></i>
                             </div>
-                            <div class="flex items-center gap-3 mt-1.5">
-                                <div class="w-32 bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden hidden sm:block">
-                                    <div class="h-full rounded-full transition-all duration-300 ${isFull ? 'bg-amber-500' : 'bg-brand-500'}" style="width: ${progressPct}%"></div>
+                            <div class="min-w-0">
+                                <h3 class="font-extrabold text-slate-800 dark:text-white text-base truncate">${escapeHtml(box.name)}</h3>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">${box.pct}% do aporte</span>
+                                    ${box.isReserve ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">⭐ Reserva</span>` : ''}
+                                    ${isFull ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">🎉 Meta atingida</span>` : ''}
                                 </div>
-                                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300">${box.target && box.target > 0 ? `${formattedProgressPct}% da meta (${formatBRL(box.target)})` : 'Sem limite'}</span>
                             </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="editBox(${boxIdStr})" title="Editar" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs transition-all"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteBox(${boxIdStr})" title="Excluir" class="w-8 h-8 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs transition-all"><i class="fa-solid fa-trash-can"></i></button>
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-700">
-                        <div class="text-right">
-                            <span class="text-sm font-extrabold text-slate-900 dark:text-white">${formatBRL(box.balance)}</span>
+                    <div class="mt-4 flex items-end justify-between gap-3">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo</p>
+                            <p class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${formatBRL(box.balance)}</p>
                         </div>
-                        <div class="flex items-center gap-1">
-                            <button onclick="openTxModal(${boxIdStr}, 'deposit')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1">
-                                <i class="fa-solid fa-plus text-[9px]"></i> Aporte
-                            </button>
-                            <button onclick="openTxModal(${boxIdStr}, 'withdraw')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1">
-                                <i class="fa-solid fa-minus text-[9px]"></i> Gasto
-                            </button>
-                            <div class="flex items-center border-l border-slate-200 dark:border-slate-700 pl-1.5 ml-1 gap-0.5">
-                                <button onclick="editBox(${boxIdStr})" title="Editar" class="p-1 text-slate-400 hover:text-slate-600 text-xs rounded"><i class="fa-solid fa-pen"></i></button>
-                                <button onclick="deleteBox(${boxIdStr})" title="Excluir" class="p-1 text-slate-400 hover:text-rose-500 text-xs rounded"><i class="fa-solid fa-trash-can"></i></button>
-                            </div>
+                        <div class="text-right">
+                            <p class="text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight">${hasTarget ? formattedProgressPct + '%' : '∞'}</p>
+                            <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + formatBRL(box.target) : 'sem limite'}</p>
                         </div>
                     </div>
-                </div>
+
+                    <div class="mt-3">
+                        <div class="box-progress-track">
+                            <div class="box-progress-fill ${isFull ? 'is-full' : ''}" style="width: ${progressPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-1.5 text-[11px] font-semibold">
+                            <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + formatBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
+                            <span class="text-slate-400">${formatBRL(box.balance)}${hasTarget ? ' / ' + formatBRL(box.target) : ''}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-4">
+                        <button onclick="openTxModal(${boxIdStr}, 'deposit')" class="py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Aporte
+                        </button>
+                        <button onclick="openTxModal(${boxIdStr}, 'withdraw')" class="py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-minus"></i> Gasto
+                        </button>
+                    </div>
+                </article>
             `;
             }).join('');
         }
