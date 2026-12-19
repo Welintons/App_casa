@@ -241,3 +241,5 @@ button[onclick="openQuickExpense()"].bg-rose-600 { background: #e11d48 !importan
 /* Login neutro com verde discreto */
 #loginScreen { background: #f0fdf4 !important; }
 html.dark #loginScreen { background: #0f172a !important; }
+.box-card > div:first-child { display: none; }
+.box-card .shadow-lg { box-shadow: none !important; }
