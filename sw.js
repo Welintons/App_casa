@@ -1,15 +1,15 @@
 // Service worker do App da Casa: guarda a casca do app para abrir rápido
 // e funcionar mesmo com internet fraca. Dados do Supabase nunca são cacheados.
-const CACHE = 'app-casa-v9';
+const CACHE = 'app-casa-v10';
 const SHELL = [
     './',
     './index.html',
     './manifest.webmanifest',
-    './css/app.css?v=9',
-    './js/config.js?v=9',
-    './js/app.js?v=9',
-    './js/pwa.js?v=9',
-    './js/tailwind-config.js?v=9',
+    './css/app.css?v=10',
+    './js/config.js?v=10',
+    './js/app.js?v=10',
+    './js/pwa.js?v=10',
+    './js/tailwind-config.js?v=10',
     './icons/icon-192.png',
     './icons/icon-512.png'
 ];

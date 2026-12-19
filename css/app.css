@@ -196,3 +196,48 @@ input:focus, select:focus, textarea:focus {
 
 /* Login com a cara da casa */
 #loginScreen { background: linear-gradient(160deg, #14532d 0%, #16a34a 55%, #0f766e 100%) !important; }
+
+/* ===== Versão calma: menos cor, menos brilho ===== */
+body { background: #f8fafc !important; }
+html.dark body { background: #0f172a !important; }
+header { background: #ffffff !important; backdrop-filter: none; }
+html.dark header { background: #1e293b !important; }
+
+/* Sidebar de volta ao neutro, verde só no detalhe */
+#sidebar { background: #ffffff !important; border-right: 1px solid #e2e8f0 !important; }
+html.dark #sidebar { background: #1e293b !important; border-right-color: #334155 !important; }
+#sidebar h1 { color: #0f172a !important; }
+html.dark #sidebar h1 { color: #f8fafc !important; }
+#sidebar p, #sidebar .text-slate-400, #sidebar .text-slate-500 { color: #64748b !important; }
+#sidebar > div:first-child, #sidebar > div:last-child { border-color: #e2e8f0 !important; }
+html.dark #sidebar > div:first-child, html.dark #sidebar > div:last-child { border-color: #334155 !important; }
+.finance-tab { color: #475569 !important; }
+html.dark .finance-tab { color: #cbd5e1 !important; }
+.finance-tab:hover { background: #f1f5f9 !important; color: #0f172a !important; }
+html.dark .finance-tab:hover { background: #334155 !important; color: #f8fafc !important; }
+.finance-tab.is-active { background: #f0fdf4 !important; color: #166534 !important; box-shadow: none; }
+html.dark .finance-tab.is-active { background: rgba(22, 163, 74, .15) !important; color: #4ade80 !important; }
+#sidebarToggleIcon { color: #94a3b8 !important; }
+
+/* Saldo sólido, sem degradê chamativo */
+.finance-pane .bg-gradient-to-br.from-brand-600 {
+    background: #15803d !important;
+    box-shadow: 0 10px 24px -14px rgba(21, 128, 61, .5) !important;
+}
+#totalBalance { text-shadow: none; font-size: 2.5rem !important; }
+
+/* Botões sólidos */
+button[onclick="quickDeposit()"].bg-emerald-600 { background: #16a34a !important; box-shadow: none !important; }
+button[onclick="openQuickExpense()"].bg-rose-600 { background: #e11d48 !important; box-shadow: none !important; }
+
+/* Barra de progresso calma: sólida, sem listra nem brilho */
+.box-progress-track { height: 10px; background: #e2e8f0; box-shadow: none; }
+.box-progress-fill { box-shadow: none; background: #16a34a !important; }
+.box-progress-fill::after { content: none; animation: none; }
+.box-progress-fill.is-full { background: #f59e0b !important; }
+.box-card:hover { transform: none; box-shadow: 0 6px 18px -12px rgba(15, 23, 42, .18) !important; }
+#pantryContainer > div:hover, #ordersContainer > div:hover, #debtsContainer > div:hover { transform: none; }
+
+/* Login neutro com verde discreto */
+#loginScreen { background: #f0fdf4 !important; }
+html.dark #loginScreen { background: #0f172a !important; }
