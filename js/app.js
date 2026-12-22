@@ -1061,6 +1061,23 @@
                 if (!newlyFilledInThisRound) { remainingDeposit = 0; break; }
             }
 
+            // Nada de dinheiro quebrado: cada caixinha recebe reais inteiros
+            // e a soma de todos os quebrados vai para a Reserva.
+            // A Reserva não tem teto (isReserve ignora meta), então ela sempre
+            // pode receber os quebrados; sem caixa de reserva, usa a última.
+            const reserveBox = appState.boxes.find(b => b.isReserve)
+                || appState.boxes.find(b => /^reserva$/i.test((b.name || '').trim()))
+                || appState.boxes[appState.boxes.length - 1];
+            const totalCents = Math.round(totalDeposit * 100);
+            let allocatedCents = 0;
+            appState.boxes.forEach(box => {
+                if (box === reserveBox) return;
+                const whole = Math.floor((allocations[box.id] || 0) + 1e-9);
+                allocations[box.id] = whole;
+                allocatedCents += whole * 100;
+            });
+            allocations[reserveBox.id] = Math.max(0, totalCents - allocatedCents) / 100;
+
             return { allocations, overflowOccurred };
         }
 
@@ -1084,7 +1101,7 @@
             document.getElementById('aportePreviewTotalText').innerText = `Aporte total: ${formatBRL(total)}`;
             document.getElementById('aportePreviewNoticeBox').innerHTML = overflowOccurred ?
                 `<div class="font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-bolt"></i> Transbordamento!</div><p>Alguma caixinha vai encher a meta e o excedente vai para a Reserva.</p>` :
-                `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> Distribuição proporcional</div><p>Cada caixinha recebe conforme a porcentagem dela.</p>`;
+                `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> Distribuição proporcional</div><p>Cada caixinha recebe em reais inteiros conforme a porcentagem dela; os quebrados vão para a Reserva.</p>`;
 
             document.getElementById('aportePreviewList').innerHTML = appState.boxes.map(box => {
                 const rec = allocations[box.id] || 0;
@@ -1144,7 +1161,7 @@
             document.getElementById('spilloverTotalText').innerText = `Aporte Total: ${formatBRL(total)}`;
             document.getElementById('spilloverNoticeBox').innerHTML = overflowOccurred ? 
                 `<div class="font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-bolt"></i> Transbordamento ativado!</div><p>Excedente enviado para a Reserva.</p>` :
-                `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> Distribuição completa</div><p>Valores alocados proporcionalmente.</p>`;
+                `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> Distribuição completa</div><p>Valores em reais inteiros; os quebrados foram para a Reserva.</p>`;
 
             document.getElementById('spilloverBreakdownList').innerHTML = appState.boxes.map(box => {
                 const rec = allocations[box.id] || 0;
