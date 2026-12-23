@@ -10,8 +10,39 @@
             { icon: 'fa-credit-card', color: '#ef4444' },
             { icon: 'fa-lightbulb', color: '#f97316' },
             { icon: 'fa-car', color: '#06b6d4' },
-            { icon: 'fa-graduation-cap', color: '#a855f7' }
+            { icon: 'fa-graduation-cap', color: '#a855f7' },
+            { icon: 'fa-bolt', color: '#f59e0b' },
+            { icon: 'fa-cart-shopping', color: '#16a34a' },
+            { icon: 'fa-baby', color: '#38bdf8' },
+            { icon: 'fa-tv', color: '#6366f1' },
+            { icon: 'fa-champagne-glasses', color: '#ec4899' },
+            { icon: 'fa-vault', color: '#b45309' }
         ];
+
+        // Ícones próprios das caixinhas da casa (SVG desenhado, estilo fofo e limpo).
+        // Casa pelo nome; caixinha nova/fora da lista usa o ícone escolhido no cadastro.
+        const BOX_ART = [
+            { match: 'aluguel', color: '#2563eb', bg: '#dbeafe', svg: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/><circle cx="17.8" cy="6.2" r="1.6" fill="currentColor" stroke="none" opacity=".45"/>' },
+            { match: 'conta', color: '#d97706', bg: '#fef3c7', svg: '<path d="M13 2.5 5.5 13H11l-1 8.5L17.5 11H12z" fill="currentColor" fill-opacity=".18"/>' },
+            { match: 'mantimento', color: '#16a34a', bg: '#dcfce7', svg: '<path d="M3.5 5h2l2.2 11h10.6l1.7-8H7"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M10 8.5c1.2-1.8 3-2.4 5-2-.3 2-1.4 3.4-3.2 4"/>' },
+            { match: 'dante', color: '#0284c7', bg: '#e0f2fe', svg: '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 5c.2-1.8 1.5-2.7 3.2-2.5-.1 1.7-1.1 2.7-2.6 2.9"/><circle cx="9.4" cy="11.8" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11.8" r="1" fill="currentColor" stroke="none"/><path d="M9.4 15c.9 1.1 4.3 1.1 5.2 0"/><circle cx="7.6" cy="14.2" r="1.1" fill="currentColor" stroke="none" opacity=".35"/><circle cx="16.4" cy="14.2" r="1.1" fill="currentColor" stroke="none" opacity=".35"/>' },
+            { match: 'iptv', color: '#6366f1', bg: '#e0e7ff', svg: '<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M8.5 3.5 12 7l3.5-3.5"/><path d="M10.5 10.8v4.4l4-2.2z" fill="currentColor" stroke="none"/>' },
+            { match: 'lazer', color: '#db2777', bg: '#fce7f3', svg: '<path d="M7 3.5h10l-1.2 6.2a4 4 0 0 1-7.6 0z"/><path d="M12 13.5V20M8.5 20.5h7"/><circle cx="10.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/><circle cx="13.8" cy="8.6" r=".7" fill="currentColor" stroke="none"/><path d="M18.5 3l.6 1.6L20.7 5l-1.6.6L18.5 7.2 17.9 5.6 16.3 5l1.6-.4z" fill="currentColor" stroke="none"/>' },
+            { match: 'reserva', color: '#b45309', bg: '#fef3c7', svg: '<rect x="4" y="5" width="16" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.6"/><path d="M12 8.9v1.6M12 14.5v1.6M8.4 12.5H10M14 12.5h1.6"/><circle cx="12" cy="12.5" r=".8" fill="currentColor" stroke="none"/>' }
+        ];
+        function boxArt(box) {
+            const n = normalizeText(box && box.name);
+            return BOX_ART.find(a => n.includes(a.match)) || null;
+        }
+        function boxIconHtml(box, sizeClass) {
+            const art = boxArt(box);
+            const color = art ? art.color : (box.color || '#16a34a');
+            const bg = art ? art.bg : 'rgba(22,163,74,.12)';
+            const inner = art
+                ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art.svg}</svg>`
+                : `<i class="fa-solid ${box.icon || 'fa-piggy-bank'}"></i>`;
+            return `<div class="box-icon-tile ${sizeClass || ''}" style="--box-color:${color};--box-bg:${bg}">${inner}</div>`;
+        }
 
         let selectedIconIndex = 0;
         let chartInstance = null;
@@ -24,6 +55,10 @@
         let currentUserEmail = null;
         let currentUserId = null;
         let houseUsersById = {};
+        // Animação das caixinhas: saldo anterior de cada caixa, pra barrinha
+        // encher e o número contar do valor velho pro novo (na abertura, do zero).
+        let prevBoxBalances = {};
+        let boxAnimFrames = [];
 
         const PANTRY_SHELVES = [
             { id: 'alimentos', label: 'Alimentos', icon: '🍚' },
@@ -75,10 +110,65 @@
         function renderGreeting() {
             const title = document.getElementById('houseGreetingTitle');
             if (!title) return;
-            const hour = new Date().getHours();
-            const hello = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+            const now = new Date();
+            const hour = now.getHours();
+            const hello = hour < 5 ? 'Boa madrugada' : hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+            const emoji = hour < 5 ? '🌙' : hour < 12 ? '☀️' : (hour < 18 ? '🌤️' : '🌙');
             const name = displayUserName(currentUserEmail, currentUserId);
-            title.innerText = name ? `${hello}, ${name}!` : `${hello}!`;
+            title.innerText = name ? `${emoji} ${hello}, ${name}!` : `${emoji} ${hello}!`;
+            const sub = document.getElementById('houseGreetingSub');
+            if (sub) {
+                const data = dayjs(now).format('dddd, DD [de] MMMM');
+                sub.innerText = `${data.charAt(0).toUpperCase() + data.slice(1)} · o dinheiro da casa em dia. 💚`;
+            }
+            const card = document.getElementById('houseGreeting');
+            if (card) card.dataset.periodo = hour < 6 ? 'noite' : hour < 9 ? 'amanhecer' : hour < 16 ? 'dia' : hour < 18 ? 'tarde' : 'noite';
+            loadHouseWeather();
+        }
+
+        let houseWeatherLoading = false;
+        function weatherKind(code, isDay) {
+            if ([95, 96, 99].includes(code)) return ['chuva', 'trovoada'];
+            if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return ['chuva', 'chuva'];
+            if ([45, 48].includes(code)) return ['nuvem', 'neblina'];
+            if ([2, 3].includes(code)) return ['nuvem', code === 2 ? 'parcialmente nublado' : 'nublado'];
+            if (code === 1) return ['nuvem', 'poucas nuvens'];
+            return [isDay ? 'sol' : 'lua', isDay ? 'céu limpo' : 'noite limpa'];
+        }
+        function weatherIcon(kind) {
+            if (kind === 'sol') return `<span class="hw-icon"><span class="hw-rays">${'<i></i>'.repeat(8)}</span><span class="hw-sun"></span></span>`;
+            if (kind === 'lua') return '<span class="hw-icon"><span class="hw-moon"></span></span>';
+            if (kind === 'chuva') return '<span class="hw-icon"><span class="hw-cloud"></span><span class="hw-rain"><i></i><i></i><i></i></span></span>';
+            return '<span class="hw-icon"><span class="hw-cloud"></span></span>';
+        }
+        function renderHouseWeather(w) {
+            const el = document.getElementById('houseWeather');
+            if (!el || !w) return;
+            const [kind, cond] = weatherKind(w.code, w.isDay);
+            el.innerHTML = `${weatherIcon(kind)}<span class="hw-temp">${Math.round(w.temp)}°</span><span class="hw-cond">${cond} em Crato</span>`;
+            // gira os raios do sol em volta do centro
+            el.querySelectorAll('.hw-rays i').forEach((r, i) => r.style.transform = `rotate(${i * 45}deg)`);
+            el.hidden = false;
+        }
+        async function loadHouseWeather() {
+            if (houseWeatherLoading) return;
+            try {
+                const cached = JSON.parse(localStorage.getItem('casa_tempo_crato') || 'null');
+                if (cached && Date.now() - cached.at < 30 * 60 * 1000) { renderHouseWeather(cached); return; }
+                houseWeatherLoading = true;
+                const url = 'https://api.open-meteo.com/v1/forecast?latitude=-7.234&longitude=-39.402&current=temperature_2m,weather_code,is_day&timezone=America%2FSao_Paulo';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('tempo');
+                const data = await res.json();
+                const w = { temp: data.current.temperature_2m, code: data.current.weather_code, isDay: data.current.is_day === 1, at: Date.now() };
+                localStorage.setItem('casa_tempo_crato', JSON.stringify(w));
+                renderHouseWeather(w);
+            } catch (e) { /* sem rede: saudação normal, sem tempo */ }
+            finally { houseWeatherLoading = false; }
+        }
+
+        function casaEmpty(emoji, titulo, texto, botaoHtml) {
+            return `<div class="casa-empty"><span class="casa-empty-emoji">${emoji}</span><h4>${titulo}</h4><p>${texto}</p>${botaoHtml || ''}</div>`;
         }
 
         function formatPantryUpdated(item) {
@@ -136,14 +226,71 @@
                 openConfigModal();
             }
 
+            applyAutoTheme();
+            setInterval(applyAutoTheme, 60 * 1000); // escuro automático pela hora, sem polling de dados
+            updateSoundToggle();
+        }
+
+        // Escuro automático: 18h–6h. Escolha manual (botão) sempre vence.
+        function applyAutoTheme() {
+            const manual = localStorage.getItem('app_theme_manual') === '1';
             const savedTheme = localStorage.getItem('app_theme');
-            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-                appState.theme = 'dark';
-            } else {
-                document.documentElement.classList.remove('dark');
-                appState.theme = 'light';
-            }
+            let dark;
+            if (manual && savedTheme) dark = savedTheme === 'dark';
+            else { const h = new Date().getHours(); dark = h >= 18 || h < 6; }
+            document.documentElement.classList.toggle('dark', dark);
+            appState.theme = dark ? 'dark' : 'light';
+        }
+
+
+        function aporteSoundOn() { return localStorage.getItem('casa_som_aporte') !== '0'; }
+        function updateSoundToggle() {
+            const el = document.getElementById('soundToggleIcon');
+            if (el) el.innerText = aporteSoundOn() ? '🔊' : '🔇';
+        }
+        function toggleAporteSound() {
+            localStorage.setItem('casa_som_aporte', aporteSoundOn() ? '0' : '1');
+            updateSoundToggle();
+        }
+        function playAporteSound() {
+            if (!aporteSoundOn()) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [523.25, 783.99].forEach((freq, i) => {
+                    const o = ctx.createOscillator(), g = ctx.createGain();
+                    o.type = 'sine'; o.frequency.value = freq;
+                    const t = ctx.currentTime + i * 0.14;
+                    g.gain.setValueAtTime(0.0001, t);
+                    g.gain.exponentialRampToValueAtTime(0.06, t + 0.03); // bem baixinho, sem assustar
+                    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+                    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.5);
+                });
+            } catch (e) { /* sem som, sem problema */ }
+        }
+
+        function casaConfetti() {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const c = document.createElement('canvas'); c.id = 'casaConfete';
+            c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+            const ctx = c.getContext('2d');
+            const cores = ['#16a34a', '#f59e0b', '#38bdf8', '#f472b6', '#a78bfa'];
+            const pecas = Array.from({ length: 130 }, () => ({
+                x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4,
+                w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+                vy: 2 + Math.random() * 3, vx: -1.5 + Math.random() * 3,
+                rot: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+                cor: cores[Math.floor(Math.random() * cores.length)]
+            }));
+            const inicio = performance.now();
+            (function frame(agora) {
+                ctx.clearRect(0, 0, c.width, c.height);
+                pecas.forEach(p => {
+                    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                    ctx.fillStyle = p.cor; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+                });
+                if (agora - inicio < 2600) requestAnimationFrame(frame); else c.remove();
+            })(inicio);
         }
 
         async function initSupabase(url, key) {
@@ -332,6 +479,7 @@
                 appState.theme = 'dark';
             }
             localStorage.setItem('app_theme', appState.theme);
+            localStorage.setItem('app_theme_manual', '1'); // escolha manual vence o automático
             if (chartInstance) chartInstance.destroy();
             initChart();
         }
@@ -460,16 +608,54 @@
             summaryAlerts.innerHTML = alertHtml;
         }
 
+        // Barrinha enche e número conta subindo; ícone pulsa quando o valor muda.
+        // Quem pediu reduzir movimento vê tudo já no valor final, sem animação.
+        function animateBoxCards(container) {
+            boxAnimFrames.forEach(id => cancelAnimationFrame(id));
+            boxAnimFrames = [];
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            container.querySelectorAll('.box-card').forEach((card, index) => {
+                const fill = card.querySelector('.box-progress-fill');
+                const balanceEl = card.querySelector('.box-balance-value');
+                const pctEl = card.querySelector('.box-pct-value');
+                const toWidth = fill ? parseFloat(fill.dataset.toWidth) : NaN;
+                const fromBalance = balanceEl ? parseFloat(balanceEl.dataset.from) : NaN;
+                const toBalance = balanceEl ? parseFloat(balanceEl.dataset.to) : NaN;
+                const fromPct = pctEl ? parseFloat(pctEl.dataset.from) : NaN;
+                const toPct = pctEl ? parseFloat(pctEl.dataset.to) : NaN;
+                if (reduceMotion) {
+                    if (fill && !isNaN(toWidth)) fill.style.width = toWidth + '%';
+                    if (balanceEl && !isNaN(toBalance)) balanceEl.innerText = formatBRL(toBalance);
+                    if (pctEl && !isNaN(toPct)) pctEl.innerText = (Math.round(toPct * 10) / 10) + '%';
+                    return;
+                }
+                const delay = index * 70;
+                const duration = 900;
+                let start = null;
+                const step = (now) => {
+                    if (start === null) start = now + delay;
+                    const t = Math.min(1, Math.max(0, (now - start) / duration));
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    if (fill && !isNaN(toWidth)) {
+                        const fromWidth = parseFloat(fill.dataset.fromWidth) || 0;
+                        fill.style.width = (fromWidth + (toWidth - fromWidth) * eased) + '%';
+                    }
+                    if (balanceEl && !isNaN(fromBalance) && !isNaN(toBalance)) {
+                        balanceEl.innerText = formatBRL(fromBalance + (toBalance - fromBalance) * eased);
+                    }
+                    if (pctEl && !isNaN(fromPct) && !isNaN(toPct)) {
+                        pctEl.innerText = (Math.round((fromPct + (toPct - fromPct) * eased) * 10) / 10) + '%';
+                    }
+                    if (t < 1) boxAnimFrames.push(requestAnimationFrame(step));
+                };
+                boxAnimFrames.push(requestAnimationFrame(step));
+            });
+        }
+
         function renderBoxes() {
             const container = document.getElementById('boxesContainer');
             if (appState.boxes.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-box-open text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhuma caixa cadastrada</p>
-                        <button onclick="openBoxModal()" class="mt-2 text-xs text-brand-600 font-bold hover:underline">+ Criar primeira caixa</button>
-                    </div>
-                `;
+                container.innerHTML = casaEmpty('🐷', 'Nenhuma caixinha ainda', 'Crie a primeira e comece a guardar pra casa.', '<button onclick="openBoxModal()">+ Criar primeira caixa</button>');
                 return;
             }
 
@@ -480,16 +666,19 @@
                 const formattedProgressPct = Math.round(progressPct * 10) / 10;
                 const falta = hasTarget ? Math.max(0, box.target - box.balance) : 0;
                 const boxIdStr = typeof box.id === 'string' ? `'${box.id}'` : box.id;
-                const color = box.color || '#16a34a';
+                const color = (boxArt(box) || {}).color || box.color || '#16a34a';
+                // Abertura: conta do zero. Atualização: conta do saldo anterior.
+                const prevBalance = prevBoxBalances[String(box.id)];
+                const fromBalance = prevBalance === undefined ? 0 : prevBalance;
+                const valueChanged = prevBalance !== undefined && prevBalance !== box.balance;
+                const fromPct = !hasTarget ? 100 : Math.min(100, Math.max(0, (fromBalance / box.target) * 100));
 
                 return `
                 <article class="box-card bg-white dark:bg-slate-800 rounded-3xl border ${isFull ? 'border-amber-300 dark:border-amber-500/50' : 'border-slate-200/80 dark:border-slate-700'} shadow-sm p-5 relative overflow-hidden">
                     <div class="absolute inset-x-0 top-0 h-1.5" style="background: linear-gradient(90deg, ${color}, #22c55e)"></div>
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-lg" style="background: linear-gradient(135deg, ${color}, #16a34a); box-shadow: 0 10px 20px -8px ${color}">
-                                <i class="fa-solid ${box.icon} text-lg"></i>
-                            </div>
+                            ${boxIconHtml(box, 'box-icon-lg' + (valueChanged ? ' box-icon-pulse' : ''))}
                             <div class="min-w-0">
                                 <h3 class="font-extrabold text-slate-800 dark:text-white text-base truncate">${escapeHtml(box.name)}</h3>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
@@ -508,17 +697,17 @@
                     <div class="mt-4 flex items-end justify-between gap-3">
                         <div>
                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo</p>
-                            <p class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${formatBRL(box.balance)}</p>
+                            <p class="box-balance-value text-2xl font-extrabold text-slate-900 dark:text-white leading-tight" data-from="${fromBalance}" data-to="${box.balance}">${formatBRL(fromBalance)}</p>
                         </div>
                         <div class="text-right">
-                            <p class="text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight">${hasTarget ? formattedProgressPct + '%' : '∞'}</p>
+                            <p class="box-pct-value text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight" ${hasTarget ? `data-from="${fromPct}" data-to="${progressPct}"` : ''}>${hasTarget ? (Math.round(fromPct * 10) / 10) + '%' : '∞'}</p>
                             <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + formatBRL(box.target) : 'sem limite'}</p>
                         </div>
                     </div>
 
                     <div class="mt-3">
                         <div class="box-progress-track">
-                            <div class="box-progress-fill ${isFull ? 'is-full' : ''}" style="width: ${progressPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
+                            <div class="box-progress-fill ${isFull ? 'is-full' : ''}" data-from-width="${fromPct}" data-to-width="${progressPct}" style="width: ${fromPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
                         </div>
                         <div class="flex items-center justify-between mt-1.5 text-[11px] font-semibold">
                             <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + formatBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
@@ -537,6 +726,9 @@
                 </article>
             `;
             }).join('');
+            prevBoxBalances = {};
+            appState.boxes.forEach(box => { prevBoxBalances[String(box.id)] = box.balance; });
+            animateBoxCards(container);
         }
 
         function setOrderFilter(status) {
@@ -576,12 +768,7 @@
             else if (currentOrderFilter === 'bought') filteredOrders = appState.orders.filter(o => o.status === 'bought');
 
             if (filteredOrders.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-bell-slash text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhum pedido encontrado nesta categoria</p>
-                    </div>
-                `;
+                container.innerHTML = casaEmpty('🛒', 'Nenhum pedido por aqui', 'Quando alguém pedir algo pra casa, aparece nesta lista.');
                 return;
             }
 
@@ -682,8 +869,8 @@
                 text: `Deseja remover "${order.name}" dos pedidos?`,
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#16a34a',
-                cancelButtonColor: '#ef4444',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
                 confirmButtonText: 'Sim, remover',
                 cancelButtonText: 'Cancelar'
             });
@@ -777,13 +964,7 @@
             document.getElementById('totalDebtPaid').innerText = formatBRL(totalPaid);
 
             if (appState.debts.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-file-invoice-dollar text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhuma dívida cadastrada</p>
-                        <button onclick="openDebtModal()" class="mt-2 text-xs text-rose-600 font-bold hover:underline">+ Adicionar primeira dívida</button>
-                    </div>
-                `;
+                container.innerHTML = casaEmpty('🎉', 'Nenhuma dívida cadastrada', 'Casa sem conta pendente é casa tranquila.', '<button onclick="openDebtModal()">+ Adicionar dívida</button>');
                 return;
             }
 
@@ -993,11 +1174,7 @@
             });
 
             if (filteredItems.length === 0) {
-                container.innerHTML = `
-                    <div class="pantry-empty">
-                        <i class="fa-solid fa-box-open"></i>
-                        <p>Nenhum item com esse filtro</p>
-                    </div>`;
+                container.innerHTML = casaEmpty('🧺', 'Nada com esse filtro', 'Tenta outra busca ou outro filtro da despensa.');
                 return;
             }
 
@@ -1063,7 +1240,7 @@
         function renderHistory() {
             const list = document.getElementById('historyList');
             if (!appState.history || appState.history.length === 0) {
-                list.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Nenhuma movimentação registrada.</div>`;
+                list.innerHTML = casaEmpty('📜', 'Nenhuma movimentação ainda', 'Entradas e gastos da casa vão aparecer aqui.');
                 return;
             }
 
@@ -1286,20 +1463,33 @@
                 const newBalance = (box.balance || 0) + rec;
                 const fillsTarget = inAporte && !box.isReserve && box.target > 0 && (box.balance || 0) < box.target && newBalance >= box.target - 0.001;
                 const targetText = box.target > 0 ? ` de ${formatBRL(box.target)}` : '';
+                const scaleMax = Math.max(box.balance || 0, newBalance, 0);
+                const beforePct = boxLivePct(box, box.balance || 0, scaleMax);
+                const afterPct = boxLivePct(box, newBalance, scaleMax);
+                const pctText = box.target > 0 ? ` · ${fmtBoxPct(beforePct)} → ${fmtBoxPct(afterPct)}` : '';
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec > 0 ? '' : 'opacity-50'}">
-                        <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background-color: ${box.color}"><i class="fa-solid ${box.icon}"></i></div>
-                            <div>
-                                <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
-                                <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : (rec > 0 ? 'só os quebrados' : 'fora deste aporte')}</span>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec > 0 ? '' : 'opacity-50'}">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                ${boxIconHtml(box, 'box-icon-sm')}
+                                <div>
+                                    <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
+                                    <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${pctText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : (rec > 0 ? `só os quebrados · ${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${pctText}` : 'fora deste aporte')}</span>
+                                </div>
                             </div>
+                            <span class="font-extrabold text-xs ${rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
                         </div>
-                        <span class="font-extrabold text-xs ${rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
+                        <div class="aporte-live-track"><div class="aporte-live-fill ${box.target > 0 && newBalance >= box.target ? 'is-full' : ''}" data-from-width="${beforePct}" data-to-width="${afterPct}" style="width: ${beforePct}%"></div></div>
                     </div>
                 `;
             }).join('');
             document.getElementById('aportePreviewModal').classList.remove('hidden');
+            // Barrinhas enchem do antes pro depois ao abrir o modal.
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                document.querySelectorAll('#aportePreviewList .aporte-live-fill').forEach(fill => {
+                    fill.style.width = fill.dataset.toWidth + '%';
+                });
+            }));
         }
 
         function closeAportePreview() {
@@ -1312,10 +1502,13 @@
             const { totalDeposit, allocations, overflowOccurred, fractionBox, selectedIds } = pendingAporte;
             pendingAporte = null;
             document.getElementById('aportePreviewModal').classList.add('hidden');
+            let bateuMeta = false;
             for (let box of appState.boxes) {
                 const addedAmount = allocations[box.id] || 0;
                 if (addedAmount > 0) {
-                    box.balance = (box.balance || 0) + addedAmount;
+                    const antes = box.balance || 0;
+                    box.balance = antes + addedAmount;
+                    if (box.target && antes < box.target && box.balance >= box.target) bateuMeta = true;
                     if (supabaseClient) {
                         const boxQueryId = isNaN(box.id) ? box.id : Number(box.id);
                         await supabaseClient.from('caixas_financeiras').update({ balance: box.balance }).eq('id', boxQueryId);
@@ -1334,6 +1527,8 @@
 
             loadFromSupabase();
             document.getElementById('globalDepositInput').value = '';
+            playAporteSound();
+            if (bateuMeta) casaConfetti();
             showSpilloverReport(totalDeposit, allocations, overflowOccurred, fractionBox, selectedIds);
         }
 
@@ -1349,7 +1544,7 @@
                 return `
                     <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                         <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background-color: ${box.color}"><i class="fa-solid ${box.icon}"></i></div>
+                            ${boxIconHtml(box, 'box-icon-sm')}
                             <div>
                                 <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)}</h5>
                                 <span class="text-[10px] text-slate-400">Novo saldo: ${formatBRL(box.balance)}</span>
@@ -1364,6 +1559,72 @@
 
         function closeSpilloverReportModal() { document.getElementById('spilloverReportModal').classList.add('hidden'); }
 
+        // Caixinha enchendo/esvaziando ao vivo no modal: conforme digita o
+        // valor, a barrinha mostra antes → depois (saldo e % da meta).
+        // Entrada enche verde (trecho novo listrado); saída mostra em rosa
+        // o trecho que vai sair. É só prévia: não mexe em saldo nenhum.
+        function boxLivePct(box, balance, scaleMax) {
+            if (box.target && box.target > 0) {
+                return Math.min(100, Math.max(0, (balance / box.target) * 100));
+            }
+            const scale = Math.max(scaleMax || 0, 1);
+            return Math.min(100, Math.max(0, (balance / scale) * 100));
+        }
+
+        function fmtBoxPct(pct) {
+            return (Math.round(pct * 10) / 10).toString().replace('.', ',') + '%';
+        }
+
+        function updateTxPreview() {
+            const preview = document.getElementById('txBoxPreview');
+            if (!preview) return;
+            const box = appState.boxes.find(b => b.id == document.getElementById('txBoxId').value);
+            if (!box) return;
+            const type = document.getElementById('txType').value;
+            const amount = Math.max(0, parseFloat(document.getElementById('txAmountInput').value) || 0);
+            const before = box.balance || 0;
+            const after = type === 'deposit' ? before + amount : before - amount;
+            const scaleMax = Math.max(before, after, 0);
+            const beforePct = boxLivePct(box, before, scaleMax);
+            const afterPct = boxLivePct(box, after, scaleMax);
+            const hasTarget = box.target && box.target > 0;
+            const fillsTarget = hasTarget && before < box.target && after >= box.target;
+            const overBalance = type === 'withdraw' && amount > before;
+
+            preview.classList.toggle('is-withdraw', type === 'withdraw');
+            preview.classList.toggle('is-full', hasTarget && after >= box.target);
+
+            const iconSlot = document.getElementById('txPreviewIcon');
+            if (iconSlot.dataset.boxId !== String(box.id)) {
+                iconSlot.dataset.boxId = String(box.id);
+                iconSlot.innerHTML = boxIconHtml(box, 'box-icon-lg');
+            }
+            document.getElementById('txPreviewName').innerText = box.name;
+
+            const deltaEl = document.getElementById('txPreviewDelta');
+            deltaEl.innerText = amount > 0
+                ? `${type === 'deposit' ? '+' : '−'} ${formatBRL(amount)}${fillsTarget ? ' · enche a meta 🎉' : ''}`
+                : (hasTarget ? `meta ${formatBRL(box.target)}` : 'sem meta');
+
+            // Base = trecho que fica; listrado = trecho que entra (verde)
+            // ou que sai (rosa). A transição do CSS anima o encher/esvaziar.
+            const baseEl = document.getElementById('txPreviewBase');
+            const changeEl = document.getElementById('txPreviewChange');
+            const lowPct = Math.min(beforePct, afterPct);
+            const highPct = Math.max(beforePct, afterPct);
+            baseEl.style.width = lowPct + '%';
+            changeEl.style.left = lowPct + '%';
+            changeEl.style.width = (highPct - lowPct) + '%';
+
+            const pctText = (pct) => hasTarget ? ` · ${fmtBoxPct(pct)}` : '';
+            document.getElementById('txPreviewBefore').innerHTML =
+                `antes <strong>${formatBRL(before)}</strong>${pctText(beforePct)}`;
+            const afterEl = document.getElementById('txPreviewAfter');
+            afterEl.innerHTML = overBalance
+                ? `<span class="is-over">passa do saldo ⚠️</span>`
+                : `depois <strong>${formatBRL(after)}</strong>${pctText(afterPct)}`;
+        }
+
         function openTxModal(boxId, type) {
             const box = appState.boxes.find(b => b.id == boxId);
             if (!box) return;
@@ -1372,6 +1633,7 @@
             document.getElementById('txAmountInput').value = '';
             document.getElementById('txDescInput').value = '';
             setTxType(type);
+            updateTxPreview();
             document.getElementById('txModal').classList.remove('hidden');
         }
 
@@ -1394,6 +1656,7 @@
                 submitBtn.className = 'w-1/2 py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs shadow-md';
                 submitBtn.innerText = 'Confirmar Saída';
             }
+            updateTxPreview();
         }
 
         async function handleTxSubmit(e) {
@@ -1896,3 +2159,34 @@
             if (supabaseClient) await supabaseClient.auth.signOut();
             location.reload();
         }
+
+// ===== Modais padronizados: fechar com Esc ou tocando no fundo =====
+        (function () {
+            const casaModals = {
+                configModal: () => closeConfigModal(),
+                boxModal: () => closeBoxModal(),
+                txModal: () => closeTxModal(),
+                pantryModal: () => closePantryModal(),
+                orderModal: () => closeOrderModal(),
+                orderFromPantryModal: () => closeOrderFromPantryModal(),
+                debtModal: () => closeDebtModal(),
+                aportePreviewModal: () => closeAportePreview(),
+                spilloverReportModal: () => closeSpilloverReportModal(),
+                quickExpenseModal: () => closeQuickExpense()
+            };
+            Object.entries(casaModals).forEach(([id, close]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.setAttribute('role', 'dialog');
+                el.setAttribute('aria-modal', 'true');
+                el.addEventListener('click', (e) => { if (e.target === el) close(); });
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                // Fecha só o modal aberto mais recente na ordem do documento
+                const open = Object.keys(casaModals)
+                    .map(id => document.getElementById(id))
+                    .filter(el => el && !el.classList.contains('hidden'));
+                if (open.length) casaModals[open[open.length - 1].id]();
+            });
+        })();
