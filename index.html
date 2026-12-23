@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=31"></script>
+    <script src="js/tailwind-config.js?v=32"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=31">
+    <link rel="stylesheet" href="css/app.css?v=32">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -121,20 +121,44 @@
             <div class="finance-tab-panes space-y-5">
 
                 <!-- PANE 1: VISÃO GERAL -->
-                <section class="finance-pane active space-y-4" data-pane="visao" aria-label="Visão geral">
+                <section class="finance-pane active home-pane" data-pane="visao" aria-label="Visão geral">
                     <div id="houseGreeting" class="px-1 pt-1">
                         <h2 id="houseGreetingTitle" class="text-xl font-extrabold text-slate-800 dark:text-white">Olá!</h2>
                         <p id="houseGreetingSub" class="text-xs text-slate-500 dark:text-slate-400">O dinheiro da casa em dia.</p>
                         <div id="houseWeather" class="house-weather" hidden aria-live="polite"></div>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button onclick="quickDeposit()" class="py-4 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
-                            <i class="fa-solid fa-circle-plus text-xl"></i> Entrada
-                        </button>
-                        <button onclick="openQuickExpense()" class="py-4 px-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
-                            <i class="fa-solid fa-circle-minus text-xl"></i> Gasto
-                        </button>
+
+                    <!-- Herói: saldo + fluxo do mês num card só (sem botões Entrada/Gasto) -->
+                    <div class="home-hero">
+                        <div class="home-hero-top">
+                            <div>
+                                <p class="home-hero-kicker">Saldo total acumulado</p>
+                                <h2 id="totalBalance">R$ 0,00</h2>
+                            </div>
+                            <span class="home-hero-pig" aria-hidden="true">🐷</span>
+                        </div>
+                        <div class="home-hero-meta">
+                            <span id="boxCountText">0 Caixas ativas</span>
+                            <span class="home-hero-dot" aria-hidden="true"></span>
+                            <span id="completedBoxesCountText">0/0 Metas Atingidas</span>
+                        </div>
+                        <div class="home-flow" aria-label="Fluxo do mês">
+                            <div class="home-flow-item">
+                                <span>Entradas</span>
+                                <strong id="monthDeposits" class="is-in">R$ 0,00</strong>
+                            </div>
+                            <div class="home-flow-item">
+                                <span>Saídas</span>
+                                <strong id="monthWithdrawals" class="is-out">R$ 0,00</strong>
+                            </div>
+                            <div class="home-flow-item">
+                                <span>Líquido</span>
+                                <strong id="monthNet">R$ 0,00</strong>
+                            </div>
+                        </div>
+                        <p class="home-flow-month">Fluxo de <span id="monthLabel">mês atual</span></p>
                     </div>
+
                     <div id="alertsCard" class="hidden bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4">
                         <h3 class="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300 flex items-center gap-2 mb-2">
                             <i class="fa-solid fa-bell"></i> Precisa de atenção
@@ -142,91 +166,62 @@
                         <div id="alertsList" class="space-y-1.5 text-xs"></div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div class="bg-gradient-to-br from-brand-600 to-emerald-800 text-white p-5 rounded-2xl shadow-md relative overflow-hidden flex flex-col justify-between">
-                            <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold"><i class="fa-solid fa-piggy-bank"></i></div>
-                            <div>
-                                <p class="text-emerald-100 text-[11px] font-semibold uppercase tracking-wider">Saldo Total Acumulado</p>
-                                <h2 id="totalBalance" class="text-3xl font-extrabold mt-1">R$ 0,00</h2>
+                    <!-- Aporte é a ação principal do início -->
+                    <div class="home-aporte bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-bolt text-amber-500"></i> Aporte Global Inteligente
+                        </h3>
+                        <details class="home-aporte-help">
+                            <summary>Como funciona</summary>
+                            <p>Marque quais caixinhas entram neste aporte. A porcentagem redistribui só entre as marcadas, em reais inteiros; os quebrados vão sempre para a Reserva — mesmo desmarcada, ela recebe só os quebrados.</p>
+                        </details>
+                        <div class="flex items-center justify-between mb-1.5 mt-3">
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Caixinhas deste aporte</span>
+                            <span class="flex gap-2">
+                                <button type="button" onclick="setAporteSelection(true)" class="text-[11px] font-bold text-brand-600 dark:text-brand-300">Marcar todas</button>
+                                <button type="button" onclick="setAporteSelection(false)" class="text-[11px] font-bold text-slate-400">Desmarcar todas</button>
+                            </span>
+                        </div>
+                        <div id="aporteBoxSelection" class="flex flex-wrap gap-1.5 mb-3"></div>
+                        <form onsubmit="handleGlobalDeposit(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                            <div class="sm:col-span-3 relative">
+                                <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-bold">R$</span>
+                                <input type="number" step="0.01" min="0.01" id="globalDepositInput" placeholder="0,00" required
+                                    class="w-full pl-10 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-800 dark:text-white text-xs font-semibold">
                             </div>
-                            <div class="mt-4 flex items-center justify-between text-xs text-emerald-100 bg-white/10 px-3 py-1.5 rounded-xl backdrop-blur-sm">
-                                <span id="boxCountText">0 Caixas ativas</span>
-                                <span id="completedBoxesCountText">0/0 Metas Atingidas</span>
+                            <button type="submit" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-eye"></i> Pré-visualizar
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Resumo compacto: alocação + despensa lado a lado -->
+                    <div class="home-duo">
+                        <div class="home-mini bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="home-mini-label">Alocação</span>
+                                <span id="pctStatusBadge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">100%</span>
                             </div>
+                            <div class="flex items-baseline gap-1.5 mt-1.5">
+                                <h3 id="totalPercentageText" class="text-xl font-extrabold text-slate-800 dark:text-white">100%</h3>
+                                <span class="text-[10px] text-slate-500">das porcentagens</span>
+                            </div>
+                            <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden mt-2">
+                                <div id="pctProgressBar" class="bg-brand-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                            <p id="pctWarningText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check text-emerald-500"></i> Distribuição perfeita (100%)
+                            </p>
                         </div>
 
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
-                            <div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-xs font-semibold uppercase text-slate-400">Alocação de Porcentagem</span>
-                                    <span id="pctStatusBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">100%</span>
-                                </div>
-                                <div class="flex items-baseline gap-2 mt-2">
-                                    <h3 id="totalPercentageText" class="text-2xl font-extrabold text-slate-800 dark:text-white">100%</h3>
-                                    <span class="text-xs text-slate-500">das porcentagens</span>
-                                </div>
-                            </div>
-                            <div class="mt-3">
-                                <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                                    <div id="pctProgressBar" class="bg-brand-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
-                                </div>
-                                <p id="pctWarningText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-                                    <i class="fa-solid fa-circle-check text-emerald-500"></i> Distribuição perfeita (100%)
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400 flex items-center gap-2">
-                                    <i class="fa-solid fa-basket-shopping text-amber-500"></i> Status da Despensa
-                                </h3>
-                            </div>
+                        <div class="home-mini bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <span class="home-mini-label"><i class="fa-solid fa-basket-shopping text-amber-500"></i> Despensa</span>
                             <div id="pantryAlertsSummary" class="my-2 space-y-1">
                                 <p class="text-xs text-slate-400 italic">Nenhum item em falta.</p>
                             </div>
                             <button onclick="switchTab('despensa')" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition-all">
                                 Gerenciar Despensa
                             </button>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2 mb-3">
-                                    <i class="fa-solid fa-bolt text-amber-500"></i> Aporte Global Inteligente
-                                </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Marque quais caixinhas entram neste aporte. A porcentagem redistribui só entre as marcadas, em reais inteiros; os quebrados vão sempre para a Reserva — mesmo desmarcada, ela recebe só os quebrados.</p>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Caixinhas deste aporte</span>
-                                    <span class="flex gap-2">
-                                        <button type="button" onclick="setAporteSelection(true)" class="text-[11px] font-bold text-brand-600 dark:text-brand-300">Marcar todas</button>
-                                        <button type="button" onclick="setAporteSelection(false)" class="text-[11px] font-bold text-slate-400">Desmarcar todas</button>
-                                    </span>
-                                </div>
-                                <div id="aporteBoxSelection" class="flex flex-wrap gap-1.5 mb-3"></div>
-                            </div>
-                            <form onsubmit="handleGlobalDeposit(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                                <div class="sm:col-span-3 relative">
-                                    <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-bold">R$</span>
-                                    <input type="number" step="0.01" min="0.01" id="globalDepositInput" placeholder="0,00" required
-                                        class="w-full pl-10 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-800 dark:text-white text-xs font-semibold">
-                                </div>
-                                <button type="submit" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-eye"></i> Pré-visualizar
-                                </button>
-                            </form>
-                        </div>
-
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Fluxo do Mês</h3>
-                            <div class="space-y-1.5 text-xs">
-                                <div class="flex justify-between items-center"><span class="text-slate-500">Entradas:</span> <strong id="monthDeposits" class="text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
-                                <div class="flex justify-between items-center"><span class="text-slate-500">Saídas:</span> <strong id="monthWithdrawals" class="text-rose-600 dark:text-rose-400">R$ 0,00</strong></div>
-                                <div class="flex justify-between items-center pt-1.5 border-t border-slate-100 dark:border-slate-700"><span class="text-slate-500">Líquido:</span> <strong id="monthNet" class="text-slate-800 dark:text-white">R$ 0,00</strong></div>
-                            </div>
-                            <span id="monthLabel" class="text-[10px] text-slate-400 mt-2 block text-right">Mês atual</span>
                         </div>
                     </div>
                 </section>
@@ -873,8 +868,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=31"></script>
-    <script src="js/app.js?v=31"></script>
-    <script src="js/pwa.js?v=31"></script>
+    <script src="js/config.js?v=32"></script>
+    <script src="js/app.js?v=32"></script>
+    <script src="js/pwa.js?v=32"></script>
 </body>
 </html>

@@ -678,3 +678,46 @@ html.dark .report-insight-title{color:#f8fafc}
 .report-insight-sub{font-size:11.5px;color:#64748b;margin-top:2px}
 html.dark .report-insight-sub{color:#94a3b8}
 @media(prefers-reduced-motion:reduce){.report-kpi,.report-bar-fill{animation:none}.report-bar-fill{width:var(--w,0%)}}
+
+/* ===== Início limpo (teste-hard): saldo+fluxo num herói, aporte protagonista ===== */
+.home-pane{display:flex;flex-direction:column;gap:14px}
+.home-hero{position:relative;overflow:hidden;border-radius:26px;padding:20px;color:#ecfdf5;
+  background:linear-gradient(135deg,#15803d 0%,#16a34a 52%,#0f766e 100%);
+  box-shadow:0 20px 40px -20px rgba(21,128,61,.65)}
+.home-hero::after{content:"";position:absolute;right:-54px;top:-54px;width:170px;height:170px;border-radius:50%;
+  background:radial-gradient(circle,rgba(187,247,208,.5),transparent 70%);pointer-events:none}
+.home-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.home-hero-kicker{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#bbf7d0}
+.home-hero #totalBalance{font-size:2.7rem!important;line-height:1.05;font-weight:900;margin-top:2px}
+.home-hero-pig{font-size:40px;line-height:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}
+.home-hero-meta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;font-weight:700;color:#dcfce7;position:relative;z-index:1}
+.home-hero-dot{width:4px;height:4px;border-radius:50%;background:rgba(220,252,231,.7)}
+.home-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative;z-index:1}
+.home-flow-item{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);border-radius:16px;
+  padding:10px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:0}
+.home-flow-item span{display:block;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#bbf7d0}
+.home-flow-item strong{display:block;margin-top:2px;font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-flow-item strong.is-in{color:#fff}
+.home-flow-item strong.is-out{color:#fecdd3}
+.home-flow-month{margin-top:9px;font-size:10.5px;font-weight:600;color:rgba(220,252,231,.85);text-align:right;position:relative;z-index:1}
+@media(max-width:380px){.home-flow-item{padding:9px}.home-flow-item strong{font-size:12.5px}.home-hero #totalBalance{font-size:2.3rem!important}}
+
+.home-aporte{border-radius:24px!important}
+.home-aporte-help{margin-top:6px}
+.home-aporte-help summary{font-size:11px;font-weight:700;color:#16a34a;cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px}
+.home-aporte-help summary::-webkit-details-marker{display:none}
+.home-aporte-help summary::after{content:"▾";font-size:10px;transition:transform .18s ease}
+.home-aporte-help[open] summary::after{transform:rotate(180deg)}
+html.dark .home-aporte-help summary{color:#4ade80}
+.home-aporte-help p{font-size:11.5px;line-height:1.55;color:#64748b;margin-top:6px}
+html.dark .home-aporte-help p{color:#94a3b8}
+.home-aporte form input{min-height:44px;border-radius:14px!important}
+.home-aporte form button[type="submit"]{min-height:44px;border-radius:14px!important;font-size:13px!important}
+
+.home-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media(max-width:520px){.home-duo{grid-template-columns:1fr}}
+.home-mini{border-radius:22px;padding:16px}
+.home-mini-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;
+  display:inline-flex;align-items:center;gap:6px}
+.home-flow-item strong.is-net-negative{color:#fecdd3}

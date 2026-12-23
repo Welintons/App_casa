@@ -557,7 +557,7 @@
             const monthNet = monthDeposits - monthWithdrawals;
             const netEl = document.getElementById('monthNet');
             netEl.innerText = `${monthNet < 0 ? '−' : ''}${formatBRL(Math.abs(monthNet))}`;
-            netEl.className = `font-extrabold ${monthNet < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-white'}`;
+            netEl.className = monthNet < 0 ? 'is-net-negative' : '';
             document.getElementById('monthLabel').innerText = dayjs().format('MMMM [de] YYYY');
 
             const pctText = document.getElementById('totalPercentageText');
