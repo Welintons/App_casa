@@ -56,6 +56,10 @@
         let collapsedShelves = { alimentos: true, limpeza: true, higiene: true, dante: true, cuscuz: true, outros: true };
         let currentUserEmail = null;
         let currentUserId = null;
+        // Frase da Luna é preferência por usuário (usuarios_casa.mostrar_frase):
+        // Wellington vê, Mila não. null = ainda não confirmado, frase fica oculta
+        // pra não piscar na tela de quem não quer ver.
+        let currentUserShowPhrase = null;
         let houseUsersById = {};
         // Animação das caixinhas: saldo anterior de cada caixa, pra barrinha
         // encher e o número contar do valor velho pro novo (na abertura, do zero).
@@ -126,6 +130,7 @@
             const card = document.getElementById('houseGreeting');
             if (card) card.dataset.periodo = hour < 6 ? 'noite' : hour < 9 ? 'amanhecer' : hour < 16 ? 'dia' : hour < 18 ? 'tarde' : 'noite';
             loadHouseWeather();
+            applyLunaPhraseVisibility();
             loadLunaPhrase();
         }
 
@@ -133,6 +138,18 @@
         // (frases_luna). Sem frase do período ou sem rede, fica a padrão.
         let lunaPhraseKey = null;
         let lunaPhraseLoading = false;
+        function applyLunaPhraseVisibility() {
+            const box = document.getElementById('housePhrase');
+            if (box) box.hidden = currentUserShowPhrase !== true;
+        }
+        function setShowPhrase(value) {
+            currentUserShowPhrase = value === true;
+            if (currentUserId) {
+                try { localStorage.setItem('casa_mostrar_frase_' + currentUserId, currentUserShowPhrase ? '1' : '0'); } catch (e) {}
+            }
+            applyLunaPhraseVisibility();
+            if (currentUserShowPhrase) loadLunaPhrase();
+        }
         function lunaPhraseSlot(now = new Date()) {
             const hour = now.getHours();
             const periodo = hour >= 5 && hour < 18 ? 'manha' : 'noite';
@@ -143,7 +160,7 @@
         }
         async function loadLunaPhrase() {
             const el = document.getElementById('housePhraseText');
-            if (!el || !supabaseClient || lunaPhraseLoading) return;
+            if (!el || !supabaseClient || lunaPhraseLoading || currentUserShowPhrase !== true) return;
             const slot = lunaPhraseSlot();
             if (lunaPhraseKey === slot.key) return;
             lunaPhraseLoading = true;
@@ -397,14 +414,18 @@
         async function loadFromSupabase() {
             if (!supabaseClient) return;
             try {
-                const [boxesRes, pantryRes, ordersRes, debtsRes, historyRes, usersRes] = await Promise.all([
+                const [boxesRes, pantryRes, ordersRes, debtsRes, historyRes, usersRes, prefRes] = await Promise.all([
                     supabaseClient.from('caixas_financeiras').select('*'),
                     supabaseClient.from('despensa_mantimentos').select('*'),
                     supabaseClient.from('pedidos_familia').select('*').order('timestamp', { ascending: false }),
                     supabaseClient.from('dividas_pendentes').select('*'),
                     supabaseClient.from('historico_movimentacoes').select('*').order('timestamp', { ascending: false }),
-                    supabaseClient.from('usuarios_casa_nomes').select('id,nome,apelido')
+                    supabaseClient.from('usuarios_casa_nomes').select('id,nome,apelido'),
+                    currentUserId
+                        ? supabaseClient.from('usuarios_casa').select('mostrar_frase').eq('id', currentUserId).maybeSingle()
+                        : Promise.resolve({ data: null, error: null })
                 ]);
+                if (!prefRes.error && prefRes.data) setShowPhrase(prefRes.data.mostrar_frase);
                 if (!usersRes.error) {
                     houseUsersById = {};
                     (usersRes.data || []).forEach(u => { houseUsersById[u.id] = u.apelido || u.nome; });
@@ -2431,6 +2452,13 @@
         function updateAuthUI(session) {
             currentUserEmail = (session && session.user && session.user.email) || null;
             currentUserId = (session && session.user && session.user.id) || null;
+            currentUserShowPhrase = null;
+            if (currentUserId) {
+                try {
+                    const cached = localStorage.getItem('casa_mostrar_frase_' + currentUserId);
+                    if (cached !== null) currentUserShowPhrase = cached === '1';
+                } catch (e) {}
+            }
             renderGreeting();
             const recursos = (window.APP_CONFIG && window.APP_CONFIG.recursos) || {};
             const loginScreen = document.getElementById('loginScreen');
