@@ -126,6 +126,40 @@
             const card = document.getElementById('houseGreeting');
             if (card) card.dataset.periodo = hour < 6 ? 'noite' : hour < 9 ? 'amanhecer' : hour < 16 ? 'dia' : hour < 18 ? 'tarde' : 'noite';
             loadHouseWeather();
+            loadLunaPhrase();
+        }
+
+        // Frase boba da Luna: uma de manhã, uma à noite, gravada no banco
+        // (frases_luna). Sem frase do período ou sem rede, fica a padrão.
+        let lunaPhraseKey = null;
+        let lunaPhraseLoading = false;
+        function lunaPhraseSlot(now = new Date()) {
+            const hour = now.getHours();
+            const periodo = hour >= 5 && hour < 18 ? 'manha' : 'noite';
+            const base = new Date(now);
+            if (hour < 5) base.setDate(base.getDate() - 1); // madrugada ainda é a frase da noite
+            const data = dayjs(base).format('YYYY-MM-DD');
+            return { data, periodo, key: `${data}:${periodo}` };
+        }
+        async function loadLunaPhrase() {
+            const el = document.getElementById('housePhraseText');
+            if (!el || !supabaseClient || lunaPhraseLoading) return;
+            const slot = lunaPhraseSlot();
+            if (lunaPhraseKey === slot.key) return;
+            lunaPhraseLoading = true;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('frases_luna')
+                    .select('texto')
+                    .eq('data', slot.data)
+                    .eq('periodo', slot.periodo)
+                    .maybeSingle();
+                if (!error && data && data.texto) {
+                    el.textContent = data.texto;
+                    lunaPhraseKey = slot.key;
+                }
+            } catch (e) { /* fallback: frase padrão já está na tela */ }
+            finally { lunaPhraseLoading = false; }
         }
 
         let houseWeatherLoading = false;
@@ -458,6 +492,8 @@
                     const pantryBar = document.getElementById('pantryFilterBar');
                     if (pantryBar) pantryBar.hidden = target !== 'despensa';
                     document.body.classList.toggle('has-pantry-bar', target === 'despensa');
+                    const aporteFab = document.getElementById('aporteFab');
+                    if (aporteFab) aporteFab.hidden = target !== 'visao';
 
                     if (window.innerWidth < 768) {
                         document.getElementById('sidebar').classList.add('-translate-x-full');
@@ -527,7 +563,6 @@
 
         function renderSummary() {
             const totalBalance = appState.boxes.reduce((acc, b) => acc + (b.balance || 0), 0);
-            const totalPct = appState.boxes.reduce((acc, b) => acc + (parseFloat(b.pct) || 0), 0);
 
             let completedBoxes = 0;
             let targetableBoxesCount = 0;
@@ -559,34 +594,6 @@
             netEl.innerText = `${monthNet < 0 ? '−' : ''}${formatBRL(Math.abs(monthNet))}`;
             netEl.className = monthNet < 0 ? 'is-net-negative' : '';
             document.getElementById('monthLabel').innerText = dayjs().format('MMMM [de] YYYY');
-
-            const pctText = document.getElementById('totalPercentageText');
-            const pctBadge = document.getElementById('pctStatusBadge');
-            const progressBar = document.getElementById('pctProgressBar');
-            const warningText = document.getElementById('pctWarningText');
-
-            const roundedPct = Math.round(totalPct * 10) / 10;
-            pctText.innerText = `${roundedPct}%`;
-            progressBar.style.width = `${Math.min(roundedPct, 100)}%`;
-
-            if (Math.abs(roundedPct - 100) < 0.1) {
-                pctBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
-                pctBadge.innerText = '100% OK';
-                progressBar.className = 'bg-brand-500 h-full rounded-full transition-all duration-300';
-                warningText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Distribuição perfeita (100%)`;
-            } else if (roundedPct < 100) {
-                const diff = (100 - roundedPct).toFixed(1);
-                pctBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
-                pctBadge.innerText = `Falta ${diff}%`;
-                progressBar.className = 'bg-amber-500 h-full rounded-full transition-all duration-300';
-                warningText.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Faltam ${diff}%`;
-            } else {
-                const diff = (roundedPct - 100).toFixed(1);
-                pctBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300';
-                pctBadge.innerText = `Excesso +${diff}%`;
-                progressBar.className = 'bg-rose-500 h-full rounded-full transition-all duration-300';
-                warningText.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Excede 100%!`;
-            }
 
             const criticalItems = appState.pantry.filter(p => p.qty <= 0);
             const lowItems = appState.pantry.filter(p => p.qty > 0 && p.qty < p.ideal);
@@ -1551,6 +1558,16 @@
             return aporteSelectedIds === null || aporteSelectedIds.has(String(box.id));
         }
 
+        function openAporteModal() {
+            renderAporteSelection();
+            document.getElementById('aporteModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('globalDepositInput').focus(), 100);
+        }
+
+        function closeAporteModal() {
+            document.getElementById('aporteModal').classList.add('hidden');
+        }
+
         function renderAporteSelection() {
             const container = document.getElementById('aporteBoxSelection');
             if (!container) return;
@@ -1689,6 +1706,7 @@
 
             const { allocations, overflowOccurred, fractionBox } = computeAllocations(totalDeposit, selectedBoxes);
             pendingAporte = { totalDeposit, allocations, overflowOccurred, fractionBox, selectedIds: selectedBoxes.map(b => String(b.id)) };
+            closeAporteModal();
             showAportePreview(totalDeposit, allocations, overflowOccurred, fractionBox, pendingAporte.selectedIds);
         }
 
@@ -1738,6 +1756,7 @@
         function closeAportePreview() {
             pendingAporte = null;
             document.getElementById('aportePreviewModal').classList.add('hidden');
+            openAporteModal(); // voltar e ajustar: valor e seleção continuam lá
         }
 
         async function confirmAportePreview() {
@@ -2248,13 +2267,7 @@
         // ===== Atalhos rápidos =====
         function quickDeposit() {
             switchTab('visao');
-            setTimeout(() => {
-                const input = document.getElementById('globalDepositInput');
-                if (input) {
-                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    input.focus({ preventScroll: true });
-                }
-            }, 150);
+            setTimeout(openAporteModal, 150);
         }
 
         function openQuickExpense() {
@@ -2441,7 +2454,8 @@
                 orderModal: () => closeOrderModal(),
                 orderFromPantryModal: () => closeOrderFromPantryModal(),
                 debtModal: () => closeDebtModal(),
-                aportePreviewModal: () => closeAportePreview(),
+                aporteModal: () => closeAporteModal(),
+                aportePreviewModal: () => { pendingAporte = null; document.getElementById('aportePreviewModal').classList.add('hidden'); },
                 spilloverReportModal: () => closeSpilloverReportModal(),
                 quickExpenseModal: () => closeQuickExpense()
             };
