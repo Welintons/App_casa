@@ -525,3 +525,32 @@ html.dark .swal2-title,html.dark .swal2-html-container{color:#f8fafc!important}
 .swal2-html-container{font-size:13px!important}
 .swal2-actions{gap:8px}
 .swal2-styled{min-height:44px;border-radius:14px!important;font-size:13px!important;font-weight:700!important;margin:0!important}
+
+/* Tempo na saudação (teste-hard) */
+#houseGreeting[data-periodo="amanhecer"]{background:linear-gradient(120deg,#fff7ed,#fef9c3 55%,#ecfdf5)}
+#houseGreeting[data-periodo="dia"]{background:linear-gradient(120deg,#f0fdf4,#e0f2fe 60%,#fff)}
+#houseGreeting[data-periodo="tarde"]{background:linear-gradient(120deg,#fff7ed,#ffedd5 55%,#f0fdf4)}
+#houseGreeting[data-periodo="noite"]{background:linear-gradient(120deg,#eef2ff,#f0fdf4 65%,#fff)}
+html.dark #houseGreeting[data-periodo]{background:linear-gradient(120deg,rgba(20,83,45,.5),rgba(30,41,59,.94))}
+.house-weather{display:flex;align-items:center;gap:10px;margin-top:10px;padding-right:52px;font-weight:700;font-size:.86rem;color:#334155}
+html.dark .house-weather{color:#e2e8f0}
+.house-weather .hw-temp{font-size:1.25rem;font-weight:900;letter-spacing:-.02em}
+.house-weather .hw-cond{font-weight:600;opacity:.85}
+.hw-icon{position:relative;width:44px;height:44px;flex:0 0 44px}
+.hw-sun{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fde68a,#f59e0b);box-shadow:0 0 14px rgba(245,158,11,.55);animation:hwPulse 2.6s ease-in-out infinite}
+.hw-rays{position:absolute;inset:0;animation:hwSpin 14s linear infinite}
+.hw-rays i{position:absolute;left:50%;top:0;width:3px;height:8px;margin-left:-1.5px;border-radius:3px;background:#f59e0b;transform-origin:50% 22px}
+.hw-moon{position:absolute;inset:8px;border-radius:50%;background:#fde68a;box-shadow:inset -9px 3px 0 0 #eab308,0 0 14px rgba(234,179,8,.45);animation:hwFloat 3.4s ease-in-out infinite}
+.hw-cloud{position:absolute;left:5px;bottom:9px;width:34px;height:17px;border-radius:999px;background:#e2e8f0;box-shadow:inset 0 -3px 0 rgba(148,163,184,.35);animation:hwDrift 3.6s ease-in-out infinite}
+.hw-cloud::before,.hw-cloud::after{content:"";position:absolute;border-radius:50%;background:#f1f5f9}
+.hw-cloud::before{width:20px;height:20px;left:5px;top:-10px}
+.hw-cloud::after{width:15px;height:15px;right:4px;top:-7px}
+.hw-rain i{position:absolute;bottom:0;width:3px;height:9px;border-radius:3px;background:#38bdf8;animation:hwRain 1s linear infinite}
+.hw-rain i:nth-child(1){left:13px}.hw-rain i:nth-child(2){left:21px;animation-delay:.3s}.hw-rain i:nth-child(3){left:29px;animation-delay:.6s}
+.hw-bolt{position:absolute;left:19px;bottom:-1px;color:#f59e0b;font-size:17px;animation:hwPulse 1.1s ease-in-out infinite}
+@keyframes hwSpin{to{transform:rotate(360deg)}}
+@keyframes hwPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes hwFloat{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-3px) rotate(-2deg)}}
+@keyframes hwDrift{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+@keyframes hwRain{0%{transform:translateY(-4px);opacity:0}35%{opacity:1}100%{transform:translateY(5px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hw-icon *{animation:none!important}}

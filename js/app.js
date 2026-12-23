@@ -117,6 +117,50 @@
                 const data = dayjs(now).format('dddd, DD [de] MMMM');
                 sub.innerText = `${data.charAt(0).toUpperCase() + data.slice(1)} · o dinheiro da casa em dia. 💚`;
             }
+            const card = document.getElementById('houseGreeting');
+            if (card) card.dataset.periodo = hour < 6 ? 'noite' : hour < 9 ? 'amanhecer' : hour < 16 ? 'dia' : hour < 18 ? 'tarde' : 'noite';
+            loadHouseWeather();
+        }
+
+        let houseWeatherLoading = false;
+        function weatherKind(code, isDay) {
+            if ([95, 96, 99].includes(code)) return ['chuva', 'trovoada'];
+            if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return ['chuva', 'chuva'];
+            if ([45, 48].includes(code)) return ['nuvem', 'neblina'];
+            if ([2, 3].includes(code)) return ['nuvem', code === 2 ? 'parcialmente nublado' : 'nublado'];
+            if (code === 1) return ['nuvem', 'poucas nuvens'];
+            return [isDay ? 'sol' : 'lua', isDay ? 'céu limpo' : 'noite limpa'];
+        }
+        function weatherIcon(kind) {
+            if (kind === 'sol') return `<span class="hw-icon"><span class="hw-rays">${'<i></i>'.repeat(8)}</span><span class="hw-sun"></span></span>`;
+            if (kind === 'lua') return '<span class="hw-icon"><span class="hw-moon"></span></span>';
+            if (kind === 'chuva') return '<span class="hw-icon"><span class="hw-cloud"></span><span class="hw-rain"><i></i><i></i><i></i></span></span>';
+            return '<span class="hw-icon"><span class="hw-cloud"></span></span>';
+        }
+        function renderHouseWeather(w) {
+            const el = document.getElementById('houseWeather');
+            if (!el || !w) return;
+            const [kind, cond] = weatherKind(w.code, w.isDay);
+            el.innerHTML = `${weatherIcon(kind)}<span class="hw-temp">${Math.round(w.temp)}°</span><span class="hw-cond">${cond} em Crato</span>`;
+            // gira os raios do sol em volta do centro
+            el.querySelectorAll('.hw-rays i').forEach((r, i) => r.style.transform = `rotate(${i * 45}deg)`);
+            el.hidden = false;
+        }
+        async function loadHouseWeather() {
+            if (houseWeatherLoading) return;
+            try {
+                const cached = JSON.parse(localStorage.getItem('casa_tempo_crato') || 'null');
+                if (cached && Date.now() - cached.at < 30 * 60 * 1000) { renderHouseWeather(cached); return; }
+                houseWeatherLoading = true;
+                const url = 'https://api.open-meteo.com/v1/forecast?latitude=-7.234&longitude=-39.402&current=temperature_2m,weather_code,is_day&timezone=America%2FSao_Paulo';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('tempo');
+                const data = await res.json();
+                const w = { temp: data.current.temperature_2m, code: data.current.weather_code, isDay: data.current.is_day === 1, at: Date.now() };
+                localStorage.setItem('casa_tempo_crato', JSON.stringify(w));
+                renderHouseWeather(w);
+            } catch (e) { /* sem rede: saudação normal, sem tempo */ }
+            finally { houseWeatherLoading = false; }
         }
 
         function casaEmpty(emoji, titulo, texto, botaoHtml) {
