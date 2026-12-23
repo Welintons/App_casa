@@ -55,6 +55,10 @@
         let currentUserEmail = null;
         let currentUserId = null;
         let houseUsersById = {};
+        // Animação das caixinhas: saldo anterior de cada caixa, pra barrinha
+        // encher e o número contar do valor velho pro novo (na abertura, do zero).
+        let prevBoxBalances = {};
+        let boxAnimFrames = [];
 
         const PANTRY_SHELVES = [
             { id: 'alimentos', label: 'Alimentos', icon: '🍚' },
@@ -624,6 +628,50 @@
             summaryAlerts.innerHTML = alertHtml;
         }
 
+        // Barrinha enche e número conta subindo; ícone pulsa quando o valor muda.
+        // Quem pediu reduzir movimento vê tudo já no valor final, sem animação.
+        function animateBoxCards(container) {
+            boxAnimFrames.forEach(id => cancelAnimationFrame(id));
+            boxAnimFrames = [];
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            container.querySelectorAll('.box-card').forEach((card, index) => {
+                const fill = card.querySelector('.box-progress-fill');
+                const balanceEl = card.querySelector('.box-balance-value');
+                const pctEl = card.querySelector('.box-pct-value');
+                const toWidth = fill ? parseFloat(fill.dataset.toWidth) : NaN;
+                const fromBalance = balanceEl ? parseFloat(balanceEl.dataset.from) : NaN;
+                const toBalance = balanceEl ? parseFloat(balanceEl.dataset.to) : NaN;
+                const fromPct = pctEl ? parseFloat(pctEl.dataset.from) : NaN;
+                const toPct = pctEl ? parseFloat(pctEl.dataset.to) : NaN;
+                if (reduceMotion) {
+                    if (fill && !isNaN(toWidth)) fill.style.width = toWidth + '%';
+                    if (balanceEl && !isNaN(toBalance)) balanceEl.innerText = formatBRL(toBalance);
+                    if (pctEl && !isNaN(toPct)) pctEl.innerText = (Math.round(toPct * 10) / 10) + '%';
+                    return;
+                }
+                const delay = index * 70;
+                const duration = 900;
+                let start = null;
+                const step = (now) => {
+                    if (start === null) start = now + delay;
+                    const t = Math.min(1, Math.max(0, (now - start) / duration));
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    if (fill && !isNaN(toWidth)) {
+                        const fromWidth = parseFloat(fill.dataset.fromWidth) || 0;
+                        fill.style.width = (fromWidth + (toWidth - fromWidth) * eased) + '%';
+                    }
+                    if (balanceEl && !isNaN(fromBalance) && !isNaN(toBalance)) {
+                        balanceEl.innerText = formatBRL(fromBalance + (toBalance - fromBalance) * eased);
+                    }
+                    if (pctEl && !isNaN(fromPct) && !isNaN(toPct)) {
+                        pctEl.innerText = (Math.round((fromPct + (toPct - fromPct) * eased) * 10) / 10) + '%';
+                    }
+                    if (t < 1) boxAnimFrames.push(requestAnimationFrame(step));
+                };
+                boxAnimFrames.push(requestAnimationFrame(step));
+            });
+        }
+
         function renderBoxes() {
             const container = document.getElementById('boxesContainer');
             if (appState.boxes.length === 0) {
@@ -639,13 +687,18 @@
                 const falta = hasTarget ? Math.max(0, box.target - box.balance) : 0;
                 const boxIdStr = typeof box.id === 'string' ? `'${box.id}'` : box.id;
                 const color = (boxArt(box) || {}).color || box.color || '#16a34a';
+                // Abertura: conta do zero. Atualização: conta do saldo anterior.
+                const prevBalance = prevBoxBalances[String(box.id)];
+                const fromBalance = prevBalance === undefined ? 0 : prevBalance;
+                const valueChanged = prevBalance !== undefined && prevBalance !== box.balance;
+                const fromPct = !hasTarget ? 100 : Math.min(100, Math.max(0, (fromBalance / box.target) * 100));
 
                 return `
                 <article class="box-card bg-white dark:bg-slate-800 rounded-3xl border ${isFull ? 'border-amber-300 dark:border-amber-500/50' : 'border-slate-200/80 dark:border-slate-700'} shadow-sm p-5 relative overflow-hidden">
                     <div class="absolute inset-x-0 top-0 h-1.5" style="background: linear-gradient(90deg, ${color}, #22c55e)"></div>
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            ${boxIconHtml(box, 'box-icon-lg')}
+                            ${boxIconHtml(box, 'box-icon-lg' + (valueChanged ? ' box-icon-pulse' : ''))}
                             <div class="min-w-0">
                                 <h3 class="font-extrabold text-slate-800 dark:text-white text-base truncate">${escapeHtml(box.name)}</h3>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
@@ -664,17 +717,17 @@
                     <div class="mt-4 flex items-end justify-between gap-3">
                         <div>
                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo</p>
-                            <p class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">${formatBRL(box.balance)}</p>
+                            <p class="box-balance-value text-2xl font-extrabold text-slate-900 dark:text-white leading-tight" data-from="${fromBalance}" data-to="${box.balance}">${formatBRL(fromBalance)}</p>
                         </div>
                         <div class="text-right">
-                            <p class="text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight">${hasTarget ? formattedProgressPct + '%' : '∞'}</p>
+                            <p class="box-pct-value text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight" ${hasTarget ? `data-from="${fromPct}" data-to="${progressPct}"` : ''}>${hasTarget ? (Math.round(fromPct * 10) / 10) + '%' : '∞'}</p>
                             <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + formatBRL(box.target) : 'sem limite'}</p>
                         </div>
                     </div>
 
                     <div class="mt-3">
                         <div class="box-progress-track">
-                            <div class="box-progress-fill ${isFull ? 'is-full' : ''}" style="width: ${progressPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
+                            <div class="box-progress-fill ${isFull ? 'is-full' : ''}" data-from-width="${fromPct}" data-to-width="${progressPct}" style="width: ${fromPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
                         </div>
                         <div class="flex items-center justify-between mt-1.5 text-[11px] font-semibold">
                             <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + formatBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
@@ -693,6 +746,9 @@
                 </article>
             `;
             }).join('');
+            prevBoxBalances = {};
+            appState.boxes.forEach(box => { prevBoxBalances[String(box.id)] = box.balance; });
+            animateBoxCards(container);
         }
 
         function setOrderFilter(status) {

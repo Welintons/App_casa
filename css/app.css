@@ -564,3 +564,13 @@ html.tema-sao-joao #houseGreeting{border-color:#fed7aa}
 @keyframes casaNeve{from{transform:translateY(-40px)}to{transform:translateY(40px)}}
 #casaConfete{position:fixed;inset:0;pointer-events:none;z-index:80}
 @media (prefers-reduced-motion:reduce){html.tema-natal body::before{animation:none}}
+
+/* Animação das caixinhas enchendo (teste-hard) */
+.box-progress-fill{transition:width .9s cubic-bezier(.22,1,.36,1)}
+.box-balance-value,.box-pct-value{font-variant-numeric:tabular-nums}
+@keyframes boxIconPulse{0%{transform:scale(1)}35%{transform:scale(1.14) rotate(-3deg)}65%{transform:scale(.96)}100%{transform:scale(1)}}
+.box-icon-pulse{animation:boxIconPulse .7s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){
+  .box-progress-fill{transition:none}
+  .box-icon-pulse{animation:none}
+}
