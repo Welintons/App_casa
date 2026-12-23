@@ -222,14 +222,91 @@
                 openConfigModal();
             }
 
+            applyAutoTheme();
+            setInterval(applyAutoTheme, 60 * 1000); // escuro automático pela hora, sem polling de dados
+            applySeasonalTheme();
+            updateSoundToggle();
+        }
+
+        // Escuro automático: 18h–6h. Escolha manual (botão) sempre vence.
+        function applyAutoTheme() {
+            const manual = localStorage.getItem('app_theme_manual') === '1';
             const savedTheme = localStorage.getItem('app_theme');
-            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-                appState.theme = 'dark';
-            } else {
-                document.documentElement.classList.remove('dark');
-                appState.theme = 'light';
+            let dark;
+            if (manual && savedTheme) dark = savedTheme === 'dark';
+            else { const h = new Date().getHours(); dark = h >= 18 || h < 6; }
+            document.documentElement.classList.toggle('dark', dark);
+            appState.theme = dark ? 'dark' : 'light';
+        }
+
+        function applySeasonalTheme() {
+            const now = new Date(), m = now.getMonth() + 1, d = now.getDate();
+            let tema = null;
+            if (m === 12 && d <= 26) tema = 'natal';
+            else if ((m === 12 && d >= 27) || (m === 1 && d <= 2)) tema = 'ano-novo';
+            else if (m === 6) tema = 'sao-joao';
+            if (tema) document.documentElement.classList.add('tema-' + tema);
+            // Ícone da aba por estação (o ícone instalado do PWA vem do manifest e não muda sozinho)
+            if (tema === 'natal') {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas'); c.width = c.height = 192;
+                    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 192, 192);
+                    ctx.font = '92px serif'; ctx.fillText('🎅', 92, 86);
+                    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l => l.href = c.toDataURL('image/png'));
+                };
+                img.src = 'icons/icon-192.png';
             }
+        }
+
+        function aporteSoundOn() { return localStorage.getItem('casa_som_aporte') !== '0'; }
+        function updateSoundToggle() {
+            const el = document.getElementById('soundToggleIcon');
+            if (el) el.innerText = aporteSoundOn() ? '🔊' : '🔇';
+        }
+        function toggleAporteSound() {
+            localStorage.setItem('casa_som_aporte', aporteSoundOn() ? '0' : '1');
+            updateSoundToggle();
+        }
+        function playAporteSound() {
+            if (!aporteSoundOn()) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [523.25, 783.99].forEach((freq, i) => {
+                    const o = ctx.createOscillator(), g = ctx.createGain();
+                    o.type = 'sine'; o.frequency.value = freq;
+                    const t = ctx.currentTime + i * 0.14;
+                    g.gain.setValueAtTime(0.0001, t);
+                    g.gain.exponentialRampToValueAtTime(0.06, t + 0.03); // bem baixinho, sem assustar
+                    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+                    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.5);
+                });
+            } catch (e) { /* sem som, sem problema */ }
+        }
+
+        function casaConfetti() {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const c = document.createElement('canvas'); c.id = 'casaConfete';
+            c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+            const ctx = c.getContext('2d');
+            const cores = ['#16a34a', '#f59e0b', '#38bdf8', '#f472b6', '#a78bfa'];
+            const pecas = Array.from({ length: 130 }, () => ({
+                x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4,
+                w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+                vy: 2 + Math.random() * 3, vx: -1.5 + Math.random() * 3,
+                rot: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+                cor: cores[Math.floor(Math.random() * cores.length)]
+            }));
+            const inicio = performance.now();
+            (function frame(agora) {
+                ctx.clearRect(0, 0, c.width, c.height);
+                pecas.forEach(p => {
+                    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                    ctx.fillStyle = p.cor; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+                });
+                if (agora - inicio < 2600) requestAnimationFrame(frame); else c.remove();
+            })(inicio);
         }
 
         async function initSupabase(url, key) {
@@ -418,6 +495,7 @@
                 appState.theme = 'dark';
             }
             localStorage.setItem('app_theme', appState.theme);
+            localStorage.setItem('app_theme_manual', '1'); // escolha manual vence o automático
             if (chartInstance) chartInstance.destroy();
             initChart();
         }
@@ -1375,10 +1453,13 @@
             const { totalDeposit, allocations, overflowOccurred, fractionBox, selectedIds } = pendingAporte;
             pendingAporte = null;
             document.getElementById('aportePreviewModal').classList.add('hidden');
+            let bateuMeta = false;
             for (let box of appState.boxes) {
                 const addedAmount = allocations[box.id] || 0;
                 if (addedAmount > 0) {
-                    box.balance = (box.balance || 0) + addedAmount;
+                    const antes = box.balance || 0;
+                    box.balance = antes + addedAmount;
+                    if (box.target && antes < box.target && box.balance >= box.target) bateuMeta = true;
                     if (supabaseClient) {
                         const boxQueryId = isNaN(box.id) ? box.id : Number(box.id);
                         await supabaseClient.from('caixas_financeiras').update({ balance: box.balance }).eq('id', boxQueryId);
@@ -1397,6 +1478,8 @@
 
             loadFromSupabase();
             document.getElementById('globalDepositInput').value = '';
+            playAporteSound();
+            if (bateuMeta) casaConfetti();
             showSpilloverReport(totalDeposit, allocations, overflowOccurred, fractionBox, selectedIds);
         }
 
