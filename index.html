@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=18"></script>
+    <script src="js/tailwind-config.js?v=20"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=18">
+    <link rel="stylesheet" href="css/app.css?v=20">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -244,48 +244,33 @@
                 </section>
 
                 <!-- PANE 3: DESPENSA & MANTIMENTOS -->
-                <section class="finance-pane space-y-4" data-pane="despensa" aria-label="Despensa e Mantimentos" hidden>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                                <i class="fa-solid fa-basket-shopping text-brand-500"></i> Controle de Despensa & Estoque
-                            </h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Almoxarifado da casa: prateleiras por tipo, busca e status</p>
+                <section class="finance-pane pantry-pane" data-pane="despensa" aria-label="Despensa e Mantimentos" hidden>
+                    <div class="pantry-head">
+                        <div class="pantry-head-text">
+                            <h2>Despensa</h2>
+                            <p>Prateleiras da casa, por tipo</p>
                         </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button onclick="copyShoppingList()" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5" title="Copiar itens em falta">
-                                <i class="fa-solid fa-copy text-brand-500"></i> Copiar Lista
-                            </button>
-                            <button onclick="openPantryModal()" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-plus"></i> Novo Item
-                            </button>
+                        <div class="pantry-head-actions">
+                            <button onclick="copyShoppingList()" class="pantry-btn-ghost" title="Copiar itens em falta"><i class="fa-solid fa-copy"></i><span>Lista</span></button>
+                            <button onclick="openPantryModal()" class="pantry-btn-primary"><i class="fa-solid fa-plus"></i><span>Novo item</span></button>
                         </div>
                     </div>
 
-                    <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                        <input type="search" id="pantrySearchInput" oninput="setPantrySearch(this.value)" placeholder="Buscar na despensa... (ex: ração, sabão, fralda)"
-                            class="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-800 dark:text-white text-xs font-semibold">
+                    <div class="pantry-toolbar">
+                        <label class="pantry-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" id="pantrySearchInput" oninput="setPantrySearch(this.value)" placeholder="Buscar item...">
+                        </label>
+                        <div id="pantryShelfChips" class="pantry-chips"></div>
+                        <div class="pantry-seg" role="tablist" aria-label="Filtrar por status">
+                            <button onclick="setPantryFilter('all')" id="pFilter_all" class="pantry-seg-btn is-active">Todos <span id="countAll">0</span></button>
+                            <button onclick="setPantryFilter('ok')" id="pFilter_ok" class="pantry-seg-btn">OK <span id="countOk">0</span></button>
+                            <button onclick="setPantryFilter('low')" id="pFilter_low" class="pantry-seg-btn">Baixo <span id="countLow">0</span></button>
+                            <button onclick="setPantryFilter('critical')" id="pFilter_critical" class="pantry-seg-btn">Esgotado <span id="countCritical">0</span></button>
+                        </div>
                     </div>
 
-                    <div id="pantryShelfChips" class="flex gap-1 overflow-x-auto pb-1"></div>
-
-                    <div class="flex gap-1 overflow-x-auto pb-1 border-b border-slate-200 dark:border-slate-700">
-                        <button onclick="setPantryFilter('all')" id="pFilter_all" class="pantry-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand-600 text-white shadow-sm shrink-0">
-                            Todos (<span id="countAll">0</span>)
-                        </button>
-                        <button onclick="setPantryFilter('ok')" id="pFilter_ok" class="pantry-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
-                            Estoque OK (<span id="countOk">0</span>)
-                        </button>
-                        <button onclick="setPantryFilter('low')" id="pFilter_low" class="pantry-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
-                            Estoque Baixo (<span id="countLow">0</span>)
-                        </button>
-                        <button onclick="setPantryFilter('critical')" id="pFilter_critical" class="pantry-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
-                            Esgotados (<span id="countCritical">0</span>)
-                        </button>
-                    </div>
-
-                    <div id="pantryContainer" class="space-y-3"></div>
+                    <div id="pantryContainer" class="pantry-shelves"></div>
                 </section>
 
                 <!-- PANE 4: PEDIDOS & URGÊNCIAS -->
@@ -835,8 +820,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=18"></script>
-    <script src="js/app.js?v=18"></script>
-    <script src="js/pwa.js?v=18"></script>
+    <script src="js/config.js?v=20"></script>
+    <script src="js/app.js?v=20"></script>
+    <script src="js/pwa.js?v=20"></script>
 </body>
 </html>

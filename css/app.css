@@ -243,3 +243,124 @@ button[onclick="openQuickExpense()"].bg-rose-600 { background: #e11d48 !importan
 html.dark #loginScreen { background: #0f172a !important; }
 .box-card > div:first-child { display: none; }
 .box-card .shadow-lg { box-shadow: none !important; }
+
+/* ===== Despensa organizada (22/12/2026) =====
+   Topo limpo, prateleiras fechadas, itens em linhas simples
+   alternando branco e cinza bem clarinho. */
+.pantry-pane { display: flex; flex-direction: column; gap: 12px; }
+.pantry-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pantry-head-text h2 { font-size: 16px; font-weight: 700; color: #1e293b; line-height: 1.2; }
+.pantry-head-text p { font-size: 11px; color: #64748b; margin-top: 2px; }
+html.dark .pantry-head-text h2 { color: #f8fafc; }
+html.dark .pantry-head-text p { color: #94a3b8; }
+.pantry-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.pantry-btn-ghost, .pantry-btn-primary {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    border: 1px solid #e2e8f0; background: #fff; color: #334155; cursor: pointer;
+}
+.pantry-btn-primary { background: #16a34a; border-color: #16a34a; color: #fff; }
+.pantry-btn-ghost:hover { background: #f1f5f9; }
+.pantry-btn-primary:hover { background: #15803d; }
+html.dark .pantry-btn-ghost { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+
+.pantry-toolbar { display: flex; flex-direction: column; gap: 8px; }
+.pantry-search {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0 12px;
+}
+.pantry-search i { color: #94a3b8; font-size: 12px; }
+.pantry-search input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    padding: 10px 0; font-size: 13px; font-weight: 600; color: #1e293b;
+}
+html.dark .pantry-search { background: #1e293b; border-color: #334155; }
+html.dark .pantry-search input { color: #f8fafc; }
+
+.pantry-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.pantry-chips::-webkit-scrollbar { display: none; }
+.pantry-chip {
+    flex-shrink: 0; padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    border: 1px solid #e2e8f0; background: #fff; color: #64748b; cursor: pointer; white-space: nowrap;
+}
+.pantry-chip span { opacity: .65; font-weight: 600; }
+.pantry-chip.is-active { background: #16a34a; border-color: #16a34a; color: #fff; }
+html.dark .pantry-chip { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+html.dark .pantry-chip.is-active { background: #16a34a; color: #fff; }
+
+.pantry-seg { display: flex; gap: 4px; background: #eef2f7; border-radius: 12px; padding: 4px; }
+.pantry-seg-btn {
+    flex: 1; padding: 7px 4px; border-radius: 9px; font-size: 11px; font-weight: 700;
+    color: #64748b; background: transparent; border: 0; cursor: pointer; white-space: nowrap;
+}
+.pantry-seg-btn span { opacity: .65; font-weight: 600; }
+.pantry-seg-btn.is-active { background: #fff; color: #15803d; box-shadow: 0 1px 4px rgba(15,23,42,.10); }
+html.dark .pantry-seg { background: #1e293b; }
+html.dark .pantry-seg-btn.is-active { background: #334155; color: #4ade80; }
+
+.pantry-shelves { display: flex; flex-direction: column; gap: 10px; }
+.pantry-shelf {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;
+}
+html.dark .pantry-shelf { background: #1e293b; border-color: #334155; }
+.pantry-shelf-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 13px 14px; background: transparent; border: 0; cursor: pointer; text-align: left;
+}
+.pantry-shelf-title { font-size: 13px; font-weight: 700; color: #1e293b; display: flex; align-items: baseline; gap: 8px; }
+.pantry-shelf-title small { font-size: 11px; font-weight: 600; color: #94a3b8; }
+html.dark .pantry-shelf-title { color: #f8fafc; }
+.pantry-shelf-side { display: flex; align-items: center; gap: 8px; color: #94a3b8; font-size: 11px; }
+.pantry-shelf-alert { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.pantry-shelf-alert.is-critical { background: #fef2f2; color: #dc2626; }
+.pantry-shelf-alert.is-low { background: #fffbeb; color: #d97706; }
+html.dark .pantry-shelf-alert.is-critical { background: rgba(220,38,38,.15); }
+html.dark .pantry-shelf-alert.is-low { background: rgba(217,119,6,.15); }
+
+/* Linhas simples: branco / cinza clarinho, fio separando */
+.pantry-rows { border-top: 1px solid #eef2f7; }
+html.dark .pantry-rows { border-top-color: #334155; }
+.pantry-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: #fff;
+    border-bottom: 1px solid #eef2f7;
+}
+.pantry-row:last-child { border-bottom: 0; }
+.pantry-row:nth-child(even) { background: #f8fafc; }
+html.dark .pantry-row { background: #1e293b; border-bottom-color: #273549; }
+html.dark .pantry-row:nth-child(even) { background: #243349; }
+.pantry-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; background: #22c55e; }
+.pantry-row.is-low .pantry-dot { background: #f59e0b; }
+.pantry-row.is-critical .pantry-dot { background: #ef4444; }
+.pantry-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pantry-row-name { font-size: 13px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.dark .pantry-row-name { color: #f1f5f9; }
+.pantry-row.is-critical .pantry-row-name { color: #dc2626; }
+.pantry-row-meta { font-size: 10px; color: #94a3b8; }
+.pantry-row-meta:empty { display: none; }
+
+.pantry-stepper { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.pantry-stepper button {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid #e2e8f0;
+    background: #fff; color: #475569; font-size: 11px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+.pantry-stepper button:hover { background: #f1f5f9; }
+html.dark .pantry-stepper button { background: #334155; border-color: #475569; color: #e2e8f0; }
+.pantry-qty { min-width: 58px; text-align: center; font-size: 13px; font-weight: 700; color: #1e293b; }
+.pantry-qty small { font-size: 10px; font-weight: 600; color: #94a3b8; }
+html.dark .pantry-qty { color: #f8fafc; }
+
+.pantry-row-tools { display: flex; gap: 2px; flex-shrink: 0; }
+.pantry-row-tools button {
+    width: 26px; height: 28px; border: 0; background: transparent; color: #cbd5e1;
+    font-size: 11px; cursor: pointer; border-radius: 8px;
+}
+.pantry-row-tools button:hover { color: #64748b; background: rgba(100,116,139,.10); }
+
+.pantry-empty {
+    text-align: center; padding: 32px 16px; color: #94a3b8; font-size: 12px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+}
+.pantry-empty i { font-size: 22px; display: block; margin-bottom: 8px; }
+html.dark .pantry-empty { background: #1e293b; border-color: #334155; }
