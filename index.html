@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=20"></script>
+    <script src="js/tailwind-config.js?v=21"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=20">
+    <link rel="stylesheet" href="css/app.css?v=21">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -261,13 +261,6 @@
                             <i class="fa-solid fa-magnifying-glass"></i>
                             <input type="search" id="pantrySearchInput" oninput="setPantrySearch(this.value)" placeholder="Buscar item...">
                         </label>
-                        <div id="pantryShelfChips" class="pantry-chips"></div>
-                        <div class="pantry-seg" role="tablist" aria-label="Filtrar por status">
-                            <button onclick="setPantryFilter('all')" id="pFilter_all" class="pantry-seg-btn is-active">Todos <span id="countAll">0</span></button>
-                            <button onclick="setPantryFilter('ok')" id="pFilter_ok" class="pantry-seg-btn">OK <span id="countOk">0</span></button>
-                            <button onclick="setPantryFilter('low')" id="pFilter_low" class="pantry-seg-btn">Baixo <span id="countLow">0</span></button>
-                            <button onclick="setPantryFilter('critical')" id="pFilter_critical" class="pantry-seg-btn">Esgotado <span id="countCritical">0</span></button>
-                        </div>
                     </div>
 
                     <div id="pantryContainer" class="pantry-shelves"></div>
@@ -744,21 +737,13 @@
     </div>
 
     <!-- JavaScript Avançado (Supabase + Ferramentas Integradas) -->
-    <!-- Barra de atalhos rápidos (celular) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-800/95 backdrop-blur border-t border-slate-200 dark:border-slate-700" style="padding-bottom: env(safe-area-inset-bottom)">
-        <div class="grid grid-cols-4">
-            <button onclick="switchTab('visao')" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 active:text-brand-600">
-                <i class="fa-solid fa-house text-lg"></i>Início
-            </button>
-            <button onclick="quickDeposit()" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-600 active:scale-95 transition-transform">
-                <i class="fa-solid fa-circle-plus text-lg"></i>Entrada
-            </button>
-            <button onclick="openQuickExpense()" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-rose-600 active:scale-95 transition-transform">
-                <i class="fa-solid fa-circle-minus text-lg"></i>Gasto
-            </button>
-            <button onclick="openOrderModal()" class="py-2.5 flex flex-col items-center gap-0.5 text-[10px] font-bold text-amber-600 active:scale-95 transition-transform">
-                <i class="fa-solid fa-cart-plus text-lg"></i>Pedido
-            </button>
+    <!-- Filtros da despensa: barra inferior, só na aba Mantimentos -->
+    <nav id="pantryFilterBar" class="pantry-filter-bar" hidden aria-label="Filtrar itens da despensa">
+        <div class="pantry-seg" role="tablist" aria-label="Filtrar por status">
+            <button onclick="setPantryFilter('all')" id="pFilter_all" class="pantry-seg-btn is-active">Tudo <span id="countAll">0</span></button>
+            <button onclick="setPantryFilter('ok')" id="pFilter_ok" class="pantry-seg-btn">OK <span id="countOk">0</span></button>
+            <button onclick="setPantryFilter('low')" id="pFilter_low" class="pantry-seg-btn">Baixo <span id="countLow">0</span></button>
+            <button onclick="setPantryFilter('critical')" id="pFilter_critical" class="pantry-seg-btn">Esgotado <span id="countCritical">0</span></button>
         </div>
     </nav>
 
@@ -820,8 +805,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=20"></script>
-    <script src="js/app.js?v=20"></script>
-    <script src="js/pwa.js?v=20"></script>
+    <script src="js/config.js?v=21"></script>
+    <script src="js/app.js?v=21"></script>
+    <script src="js/pwa.js?v=21"></script>
 </body>
 </html>

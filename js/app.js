@@ -18,7 +18,6 @@
         let isSidebarCollapsed = false;
         let supabaseClient = null;
         let currentPantryFilter = 'all';
-        let currentPantryShelf = 'all';
         let pantrySearch = '';
         // Prateleiras fechadas por padrão: a tela abre limpa, só os títulos.
         let collapsedShelves = { alimentos: true, limpeza: true, higiene: true, dante: true, cuscuz: true, outros: true };
@@ -290,6 +289,10 @@
                         p.hidden = !active;
                         p.classList.toggle('active', active);
                     });
+                    // Barra de filtros só na aba Mantimentos; resto do app sem barra inferior.
+                    const pantryBar = document.getElementById('pantryFilterBar');
+                    if (pantryBar) pantryBar.hidden = target !== 'despensa';
+                    document.body.classList.toggle('has-pantry-bar', target === 'despensa');
 
                     if (window.innerWidth < 768) {
                         document.getElementById('sidebar').classList.add('-translate-x-full');
@@ -914,10 +917,6 @@
             renderPantry();
         }
 
-        function setPantryShelf(shelf) {
-            currentPantryShelf = shelf;
-            renderPantry();
-        }
 
         function setPantrySearch(value) {
             pantrySearch = value || '';
@@ -929,16 +928,6 @@
             renderPantry();
         }
 
-        function renderPantryShelfChips() {
-            const wrap = document.getElementById('pantryShelfChips');
-            if (!wrap) return;
-            const chip = (id, label, count) => {
-                const active = currentPantryShelf === id;
-                return `<button onclick="setPantryShelf('${id}')" class="pantry-chip${active ? ' is-active' : ''}">${label} <span>${count}</span></button>`;
-            };
-            wrap.innerHTML = chip('all', 'Todas', appState.pantry.length) +
-                PANTRY_SHELVES.map(s => chip(s.id, `${s.icon} ${s.label}`, appState.pantry.filter(p => shelfOf(p) === s.id).length)).join('');
-        }
 
         function pantryItemCard(item) {
             const isCritical = item.qty <= 0;
@@ -971,7 +960,6 @@
         function renderPantry() {
             const container = document.getElementById('pantryContainer');
             if (!container) return;
-            renderPantryShelfChips();
 
             document.getElementById('countAll').innerText = appState.pantry.length;
             document.getElementById('countOk').innerText = appState.pantry.filter(p => p.qty >= p.ideal).length;
@@ -980,7 +968,6 @@
 
             const search = normalizeText(pantrySearch).trim();
             let filteredItems = appState.pantry.filter(item => {
-                if (currentPantryShelf !== 'all' && shelfOf(item) !== currentPantryShelf) return false;
                 if (currentPantryFilter === 'ok' && !(item.qty >= item.ideal)) return false;
                 if (currentPantryFilter === 'low' && !(item.qty > 0 && item.qty < item.ideal)) return false;
                 if (currentPantryFilter === 'critical' && !(item.qty <= 0)) return false;

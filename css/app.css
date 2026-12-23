@@ -277,16 +277,6 @@ html.dark .pantry-btn-ghost { background: #1e293b; border-color: #334155; color:
 html.dark .pantry-search { background: #1e293b; border-color: #334155; }
 html.dark .pantry-search input { color: #f8fafc; }
 
-.pantry-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-.pantry-chips::-webkit-scrollbar { display: none; }
-.pantry-chip {
-    flex-shrink: 0; padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
-    border: 1px solid #e2e8f0; background: #fff; color: #64748b; cursor: pointer; white-space: nowrap;
-}
-.pantry-chip span { opacity: .65; font-weight: 600; }
-.pantry-chip.is-active { background: #16a34a; border-color: #16a34a; color: #fff; }
-html.dark .pantry-chip { background: #1e293b; border-color: #334155; color: #cbd5e1; }
-html.dark .pantry-chip.is-active { background: #16a34a; color: #fff; }
 
 .pantry-seg { display: flex; gap: 4px; background: #eef2f7; border-radius: 12px; padding: 4px; }
 .pantry-seg-btn {
@@ -364,3 +354,16 @@ html.dark .pantry-qty { color: #f8fafc; }
 }
 .pantry-empty i { font-size: 22px; display: block; margin-bottom: 8px; }
 html.dark .pantry-empty { background: #1e293b; border-color: #334155; }
+
+/* Barra inferior de filtros: só aparece na aba Mantimentos */
+.pantry-filter-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.95); backdrop-filter: blur(8px);
+    border-top: 1px solid #e2e8f0;
+}
+.pantry-filter-bar[hidden] { display: none; }
+.pantry-filter-bar .pantry-seg { max-width: 560px; margin: 0 auto; }
+.pantry-filter-bar .pantry-seg-btn { padding: 10px 4px; font-size: 12px; }
+html.dark .pantry-filter-bar { background: rgba(30,41,59,.95); border-top-color: #334155; }
+body.has-pantry-bar main { padding-bottom: 7rem !important; }
