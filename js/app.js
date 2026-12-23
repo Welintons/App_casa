@@ -711,8 +711,8 @@
                 text: `Deseja remover "${order.name}" dos pedidos?`,
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#16a34a',
-                cancelButtonColor: '#ef4444',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
                 confirmButtonText: 'Sim, remover',
                 cancelButtonText: 'Cancelar'
             });
@@ -1915,3 +1915,34 @@
             if (supabaseClient) await supabaseClient.auth.signOut();
             location.reload();
         }
+
+// ===== Modais padronizados: fechar com Esc ou tocando no fundo =====
+        (function () {
+            const casaModals = {
+                configModal: () => closeConfigModal(),
+                boxModal: () => closeBoxModal(),
+                txModal: () => closeTxModal(),
+                pantryModal: () => closePantryModal(),
+                orderModal: () => closeOrderModal(),
+                orderFromPantryModal: () => closeOrderFromPantryModal(),
+                debtModal: () => closeDebtModal(),
+                aportePreviewModal: () => closeAportePreview(),
+                spilloverReportModal: () => closeSpilloverReportModal(),
+                quickExpenseModal: () => closeQuickExpense()
+            };
+            Object.entries(casaModals).forEach(([id, close]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.setAttribute('role', 'dialog');
+                el.setAttribute('aria-modal', 'true');
+                el.addEventListener('click', (e) => { if (e.target === el) close(); });
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                // Fecha só o modal aberto mais recente na ordem do documento
+                const open = Object.keys(casaModals)
+                    .map(id => document.getElementById(id))
+                    .filter(el => el && !el.classList.contains('hidden'));
+                if (open.length) casaModals[open[open.length - 1].id]();
+            });
+        })();

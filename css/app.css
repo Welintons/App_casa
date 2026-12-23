@@ -468,3 +468,60 @@ html.dark .box-icon-tile{background:linear-gradient(145deg,color-mix(in srgb,var
   border-color:color-mix(in srgb,var(--box-color,#16a34a) 40%,transparent);box-shadow:none}
 .box-card:hover .box-icon-lg{transform:rotate(-3deg) scale(1.05)}
 .box-icon-lg{transition:transform .2s ease}
+
+/* ===== Modais padronizados (teste-hard) =====
+   Inventário: config, caixa, transação, mantimento, pedido, puxar da despensa,
+   dívida, prévia do aporte, resumo do aporte e gasto rápido.
+   A base já era igual (fundo, card, cabeçalho); o que destoava era o gasto
+   rápido (sem cabeçalho/rodapé), rodapés, altura de botão/input e o X pequeno.
+   Aqui tudo ganha o mesmo padrão, mantendo a cor de cada contexto. */
+#configModal,#boxModal,#txModal,#pantryModal,#orderModal,#orderFromPantryModal,
+#debtModal,#aportePreviewModal,#spilloverReportModal,#quickExpenseModal{padding:16px}
+#configModal>div,#boxModal>div,#txModal>div,#pantryModal>div,#orderModal>div,
+#orderFromPantryModal>div,#debtModal>div,#aportePreviewModal>div,
+#spilloverReportModal>div,#quickExpenseModal>div{
+  border-radius:24px!important;max-height:calc(100dvh - 32px);overflow-y:auto;
+  box-shadow:0 24px 60px -20px rgba(15,23,42,.45)!important}
+/* Cabeçalho igual em todos (o gasto rápido ganha o mesmo respiro) */
+#configModal>div>div:first-child,#boxModal>div>div:first-child,#txModal>div>div:first-child,
+#pantryModal>div>div:first-child,#orderModal>div>div:first-child,#orderFromPantryModal>div>div:first-child,
+#debtModal>div>div:first-child,#aportePreviewModal>div>div:first-child,
+#spilloverReportModal>div>div:first-child{padding:18px 20px!important}
+#quickExpenseModal>div{padding:0!important}
+#quickExpenseModal>div>div:first-child{padding:18px 20px;margin:0!important;
+  border-bottom:1px solid #f1f5f9}
+html.dark #quickExpenseModal>div>div:first-child{border-bottom-color:#334155}
+#quickExpenseModal form{padding:20px}
+/* Título e X com alvo de toque decente */
+#configModal h3,#boxModal h3,#txModal h3,#pantryModal h3,#orderModal h3,
+#orderFromPantryModal h3,#debtModal h3,#aportePreviewModal h3,
+#spilloverReportModal h3,#quickExpenseModal h3{font-size:16px!important;font-weight:800!important;letter-spacing:-.01em}
+button[aria-label="Fechar"]{width:36px;height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  border-radius:999px;transition:background-color .15s ease,color .15s ease}
+button[aria-label="Fechar"]:hover{background:rgba(100,116,139,.14);color:#334155}
+html.dark button[aria-label="Fechar"]:hover{color:#f8fafc}
+/* Corpo e campos no mesmo ritmo */
+#configModal form,#boxModal form,#txModal form,#pantryModal form,#orderModal form,#debtModal form{padding:20px!important}
+#configModal input,#boxModal input,#boxModal select,#txModal input,#pantryModal input,#pantryModal select,
+#orderModal input,#orderModal select,#debtModal input,#quickExpenseModal input,#quickExpenseModal select{
+  min-height:44px;border-radius:14px!important}
+#configModal label,#boxModal label,#txModal label,#pantryModal label,#orderModal label,
+#debtModal label,#quickExpenseModal label{margin-bottom:6px!important}
+/* Botões de ação: mesma altura, raio e peso (cor segue o contexto) */
+#configModal form>div:last-child button,#boxModal form>div:last-child button,
+#txModal form>div:last-child button,#pantryModal form>div:last-child button,
+#orderModal form>div:last-child button,#debtModal form>div:last-child button,
+#quickExpenseModal form>div:last-child button,
+#orderFromPantryModal>div>div:last-child button,#aportePreviewModal>div>div:last-child button,
+#spilloverReportModal>div>div:last-child button{
+  min-height:44px;border-radius:14px!important;font-size:13px!important;font-weight:700!important}
+#orderFromPantryModal>div>div:last-child,#aportePreviewModal>div>div:last-child,
+#spilloverReportModal>div>div:last-child{padding:16px 20px!important}
+/* Confirmações/alerta (SweetAlert) com a mesma cara dos modais */
+.swal2-popup{border-radius:24px!important;padding:24px 20px!important;font-family:'Inter',sans-serif}
+html.dark .swal2-popup{background:#1e293b!important;color:#f8fafc!important}
+html.dark .swal2-title,html.dark .swal2-html-container{color:#f8fafc!important}
+.swal2-title{font-size:18px!important;font-weight:800!important}
+.swal2-html-container{font-size:13px!important}
+.swal2-actions{gap:8px}
+.swal2-styled{min-height:44px;border-radius:14px!important;font-size:13px!important;font-weight:700!important;margin:0!important}

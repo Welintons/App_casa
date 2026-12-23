@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=24"></script>
+    <script src="js/tailwind-config.js?v=25"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=24">
+    <link rel="stylesheet" href="css/app.css?v=25">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -406,7 +406,7 @@
                 <h3 class="font-bold text-slate-800 dark:text-white text-base flex items-center gap-2">
                     <i class="fa-solid fa-database text-brand-500"></i> Configurar Supabase
                 </h3>
-                <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="saveConfig(event)" class="p-5 space-y-4">
                 <div>
@@ -432,7 +432,7 @@
         <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
             <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
                 <h3 id="boxModalTitle" class="font-bold text-slate-800 dark:text-white text-base">Criar Nova Caixa</h3>
-                <button onclick="closeBoxModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeBoxModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="saveBox(event)" class="p-5 space-y-4">
                 <input type="hidden" id="boxIdInput">
@@ -486,7 +486,7 @@
                     <h3 id="txModalTitle" class="font-bold text-slate-800 dark:text-white text-base">Movimentar Caixa</h3>
                     <p id="txModalSubtitle" class="text-xs text-slate-500">Nome da Caixa</p>
                 </div>
-                <button onclick="closeTxModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeTxModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="handleTxSubmit(event)" class="p-5 space-y-4">
                 <input type="hidden" id="txBoxId">
@@ -525,7 +525,7 @@
         <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
             <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
                 <h3 id="pantryModalTitle" class="font-bold text-slate-800 dark:text-white text-base">Adicionar Mantimento</h3>
-                <button onclick="closePantryModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closePantryModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="savePantryItem(event)" class="p-5 space-y-4">
                 <input type="hidden" id="pantryIdInput">
@@ -589,7 +589,7 @@
                 <h3 id="orderModalTitle" class="font-bold text-slate-800 dark:text-white text-base flex items-center gap-2">
                     <i class="fa-solid fa-bell text-amber-500"></i> Novo Pedido ou Urgência
                 </h3>
-                <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeOrderModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="saveOrderItem(event)" class="p-5 space-y-4">
                 <input type="hidden" id="orderIdInput">
@@ -632,7 +632,7 @@
                 <h3 class="font-bold text-slate-800 dark:text-white text-base flex items-center gap-2">
                     <i class="fa-solid fa-basket-shopping text-amber-500"></i> Puxar Itens em Falta da Despensa
                 </h3>
-                <button onclick="closeOrderFromPantryModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeOrderFromPantryModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 space-y-3 max-h-[60vh] overflow-y-auto" id="lowPantryCheckboxList"></div>
             <div class="p-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
@@ -647,7 +647,7 @@
         <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
             <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
                 <h3 id="debtModalTitle" class="font-bold text-slate-800 dark:text-white text-base">Adicionar Dívida / Conta</h3>
-                <button onclick="closeDebtModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeDebtModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="saveDebtItem(event)" class="p-5 space-y-4">
                 <input type="hidden" id="debtIdInput">
@@ -695,7 +695,7 @@
                         <p id="aportePreviewTotalText" class="text-xs text-brand-700 dark:text-brand-300">Aporte total: R$ 0,00</p>
                     </div>
                 </div>
-                <button onclick="closeAportePreview()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeAportePreview()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
                 <div id="aportePreviewNoticeBox" class="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 space-y-1"></div>
@@ -725,7 +725,7 @@
                         <p id="spilloverTotalText" class="text-xs text-brand-700 dark:text-brand-300">Aporte total: R$ 0,00</p>
                     </div>
                 </div>
-                <button onclick="closeSpilloverReportModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeSpilloverReportModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
                 <div id="spilloverNoticeBox" class="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 space-y-1"></div>
@@ -758,7 +758,7 @@
                 <h3 class="font-bold text-slate-800 dark:text-white text-base flex items-center gap-2">
                     <i class="fa-solid fa-circle-minus text-rose-500"></i> Gasto rápido
                 </h3>
-                <button onclick="closeQuickExpense()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button onclick="closeQuickExpense()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="handleQuickExpense(event)" class="space-y-3">
                 <div>
@@ -809,8 +809,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=24"></script>
-    <script src="js/app.js?v=24"></script>
-    <script src="js/pwa.js?v=24"></script>
+    <script src="js/config.js?v=25"></script>
+    <script src="js/app.js?v=25"></script>
+    <script src="js/pwa.js?v=25"></script>
 </body>
 </html>
