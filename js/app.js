@@ -2445,7 +2445,8 @@
         }
 
 
-        // Gato laranja na borda da saudação: passeia, dorme, come e bebe.
+        // Gato laranja na borda da saudação, com horário de gato:
+        // de dia passeia, come e bebe; das 22h às 6h dorme 💤.
         // Poses geradas em js/cat.js; sem movimento se a pessoa pediu menos.
         (function initHouseCat() {
             const cat = document.getElementById('houseCat');
@@ -2455,9 +2456,10 @@
             Object.values(window.CASA_CAT).forEach(src => { const i = new Image(); i.src = src; });
             const walkFrames = window.CASA_CAT_ANDANDO || [window.CASA_CAT.andando];
             walkFrames.forEach(src => { const i = new Image(); i.src = src; });
-            let walkTimer = null, walkFrame = 0;
+            let walkTimer = null, walkFrame = 0, timer = null, mode = '';
             function startWalkFrames() { stopWalkFrames(); walkTimer = setInterval(() => { walkFrame = (walkFrame + 1) % walkFrames.length; img.src = walkFrames[walkFrame]; }, 170); }
             function stopWalkFrames() { if (walkTimer) { clearInterval(walkTimer); walkTimer = null; } }
+            function later(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let side = 'left';
             function pose(name, cls) {
@@ -2465,30 +2467,62 @@
                 cat.className = 'house-cat ' + cls + (side === 'left' && name === 'andando' ? ' is-flipped' : '');
                 if (zzz) zzz.hidden = name !== 'dormindo';
             }
+            // Horário do gato: dorme das 22h às 6h (hora do aparelho).
+            function isNight() { const h = new Date().getHours(); return h >= 22 || h < 6; }
+            function msUntilWake() {
+                const now = new Date(); const wake = new Date(now);
+                wake.setHours(6, 0, 0, 0);
+                if (wake <= now) wake.setDate(wake.getDate() + 1);
+                return wake - now;
+            }
+            function sleepNight() {
+                if (mode === 'night') { later(sleepNight, Math.min(msUntilWake() + 500, 60000)); return; }
+                mode = 'night'; stopWalkFrames();
+                // Ajeita no cantinho com transição suave e dorme.
+                cat.style.transitionDuration = '1.2s';
+                cat.style.left = 'calc(96% - 112px)'; side = 'right';
+                pose('dormindo', 'is-sleeping');
+                later(() => { if (isNight()) sleepNight(); else wake(); }, Math.min(msUntilWake() + 500, 60000));
+            }
+            function wake() {
+                mode = 'day';
+                // Acorda com uma pausa pra espreguiçar (comendo) e volta a passear.
+                pose('comendo', 'is-eating');
+                later(walk, 3500);
+            }
             if (reduce) { side = 'right'; cat.style.left = '72%'; pose('dormindo', 'is-sleeping'); return; }
             const pauses = [['dormindo', 'is-sleeping', 6500], ['comendo', 'is-eating', 5200], ['bebendo', 'is-drinking', 5200]];
             let pauseIdx = Math.floor(Math.random() * pauses.length);
             function walk() {
+                if (isNight()) { sleepNight(); return; }
+                mode = 'day';
                 const pane = document.querySelector('[data-pane="visao"]');
-                if (document.hidden || (pane && pane.hidden)) { setTimeout(walk, 3000); return; }
+                if (document.hidden || (pane && pane.hidden)) { later(walk, 3000); return; }
                 const target = side === 'left' ? 'right' : 'left';
                 side = target;
                 pose('andando', 'is-walking'); startWalkFrames();
                 const secs = 6.5 + Math.random() * 2.5;
                 cat.style.transitionDuration = secs + 's';
                 cat.style.left = target === 'right' ? 'calc(96% - 86px)' : '4%';
-                setTimeout(pause, secs * 1000 + 250);
+                later(pause, secs * 1000 + 250);
             }
-            function pause() { stopWalkFrames();
+            function pause() {
+                stopWalkFrames();
+                if (isNight()) { sleepNight(); return; }
                 const [name, cls, ms] = pauses[pauseIdx++ % pauses.length];
                 cat.style.transitionDuration = '.45s';
                 if (side === 'right') cat.style.left = name === 'dormindo' ? 'calc(96% - 112px)' : 'calc(96% - 86px)';
                 pose(name, cls);
-                setTimeout(walk, ms);
+                later(walk, ms);
             }
-            cat.style.left = '4%';
-            pose('andando', 'is-walking'); startWalkFrames();
-            setTimeout(walk, 900);
+            if (isNight()) {
+                cat.style.left = 'calc(96% - 112px)'; side = 'right';
+                sleepNight();
+            } else {
+                cat.style.left = '4%';
+                pose('andando', 'is-walking'); startWalkFrames();
+                later(walk, 900);
+            }
         })();
 
 // ===== Modais padronizados: fechar com Esc ou tocando no fundo =====
