@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=33"></script>
+    <script src="js/tailwind-config.js?v=34"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=33">
+    <link rel="stylesheet" href="css/app.css?v=34">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -123,12 +123,13 @@
                 <!-- PANE 1: VISÃO GERAL -->
                 <section class="finance-pane active home-pane" data-pane="visao" aria-label="Visão geral">
                     <div id="houseGreeting" class="px-1 pt-1">
+                        <div id="houseCat" class="house-cat" aria-hidden="true"><img id="houseCatImg" alt=""><span id="houseCatZzz" hidden>💤</span></div>
                         <h2 id="houseGreetingTitle" class="text-xl font-extrabold text-slate-800 dark:text-white">Olá!</h2>
                         <p id="houseGreetingSub" class="text-xs text-slate-500 dark:text-slate-400">O dinheiro da casa em dia.</p>
                         <div id="houseWeather" class="house-weather" hidden aria-live="polite"></div>
                         <div id="housePhrase" class="house-phrase" aria-live="polite">
                             <span class="house-phrase-label">💬 Frase da Luna</span>
-                            <p id="housePhraseText">💸✨ “Se dinheiro não traz felicidade, me manda o seu que eu testo por você.” 😂💙</p>
+                            <p id="housePhraseText">🍰🐈 “A vida é curta: coma o bolo, tire a soneca e, se perguntarem, culpe o gato.” 😂✨</p>
                         </div>
                     </div>
 
@@ -875,8 +876,9 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=33"></script>
-    <script src="js/app.js?v=33"></script>
-    <script src="js/pwa.js?v=33"></script>
+    <script src="js/config.js?v=34"></script>
+    <script src="js/cat.js?v=34"></script>
+    <script src="js/app.js?v=34"></script>
+    <script src="js/pwa.js?v=34"></script>
 </body>
 </html>

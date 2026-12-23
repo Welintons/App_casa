@@ -2444,6 +2444,48 @@
             location.reload();
         }
 
+
+        // Gato laranja na borda da saudação: passeia, dorme, come e bebe.
+        // Poses geradas em js/cat.js; sem movimento se a pessoa pediu menos.
+        (function initHouseCat() {
+            const cat = document.getElementById('houseCat');
+            const img = document.getElementById('houseCatImg');
+            const zzz = document.getElementById('houseCatZzz');
+            if (!cat || !img || !window.CASA_CAT) return;
+            Object.values(window.CASA_CAT).forEach(src => { const i = new Image(); i.src = src; });
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let side = 'left';
+            function pose(name, cls) {
+                img.src = window.CASA_CAT[name];
+                cat.className = 'house-cat ' + cls + (side === 'left' && name === 'andando' ? ' is-flipped' : '');
+                if (zzz) zzz.hidden = name !== 'dormindo';
+            }
+            if (reduce) { side = 'right'; cat.style.left = '72%'; pose('dormindo', 'is-sleeping'); return; }
+            const pauses = [['dormindo', 'is-sleeping', 6500], ['comendo', 'is-eating', 5200], ['bebendo', 'is-drinking', 5200]];
+            let pauseIdx = Math.floor(Math.random() * pauses.length);
+            function walk() {
+                const pane = document.querySelector('[data-pane="visao"]');
+                if (document.hidden || (pane && pane.hidden)) { setTimeout(walk, 3000); return; }
+                const target = side === 'left' ? 'right' : 'left';
+                side = target;
+                pose('andando', 'is-walking');
+                const secs = 6.5 + Math.random() * 2.5;
+                cat.style.transitionDuration = secs + 's';
+                cat.style.left = target === 'right' ? 'calc(96% - 86px)' : '4%';
+                setTimeout(pause, secs * 1000 + 250);
+            }
+            function pause() {
+                const [name, cls, ms] = pauses[pauseIdx++ % pauses.length];
+                cat.style.transitionDuration = '.45s';
+                if (side === 'right') cat.style.left = name === 'dormindo' ? 'calc(96% - 112px)' : 'calc(96% - 86px)';
+                pose(name, cls);
+                setTimeout(walk, ms);
+            }
+            cat.style.left = '4%';
+            pose('andando', 'is-walking');
+            setTimeout(walk, 900);
+        })();
+
 // ===== Modais padronizados: fechar com Esc ou tocando no fundo =====
         (function () {
             const casaModals = {

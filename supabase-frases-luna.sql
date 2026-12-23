@@ -26,8 +26,8 @@ create policy "frases_luna casa le"
 
 -- Exemplos aprovados: noite de hoje + manhã e noite de amanhã.
 insert into public.frases_luna (data, periodo, texto) values
-    ('2026-12-22', 'noite', '💸✨ “Se dinheiro não traz felicidade, me manda o seu que eu testo por você.” 😂💙'),
-    ('2026-12-23', 'manha', '☕💸 “Acordei rica de sono e pobre de paciência pra boleto. Café primeiro, aporte depois!” 😂🌞'),
-    ('2026-12-23', 'noite', '🍕💸 “Meu plano de aposentadoria é ganhar na loteria. Enquanto isso, aporto R$10 e finjo que tá tudo sob controle.” 😂🌙')
+    ('2026-12-22', 'noite', '🍰🐈 “A vida é curta: coma o bolo, tire a soneca e, se perguntarem, culpe o gato.” 😂✨'),
+    ('2026-12-23', 'manha', '🌞☕ “Acordar cedo é maravilhoso… principalmente pra quem é o sol. Eu prefiro café e cinco minutinhos.” 😂'),
+    ('2026-12-23', 'noite', '🌙😴 “Meu maior talento é transformar ‘só cinco minutinhos’ em duas horas de sono profundo.” 😂✨')
 on conflict (data, periodo) do update
     set texto = excluded.texto, atualizado_em = now();
