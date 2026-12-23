@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=37"></script>
+    <script src="js/tailwind-config.js?v=38"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=37">
+    <link rel="stylesheet" href="css/app.css?v=38">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -140,7 +140,7 @@
                                 <p class="home-hero-kicker">Saldo total acumulado</p>
                                 <h2 id="totalBalance">R$ 0,00</h2>
                             </div>
-                            <span class="home-hero-pig" aria-hidden="true">🐷</span>
+                            <button type="button" id="pigPrivacyBtn" class="home-hero-pig" onclick="toggleValuesPrivacy()" aria-pressed="false" title="Esconder valores" aria-label="Esconder valores"><img id="pigPrivacyImg" alt=""></button>
                         </div>
                         <div class="home-hero-meta">
                             <span id="boxCountText">0 Caixas ativas</span>
@@ -876,9 +876,10 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=37"></script>
-    <script src="js/cat.js?v=37"></script>
-    <script src="js/app.js?v=37"></script>
-    <script src="js/pwa.js?v=37"></script>
+    <script src="js/config.js?v=38"></script>
+    <script src="js/cat.js?v=38"></script>
+    <script src="js/pig.js?v=38"></script>
+    <script src="js/app.js?v=38"></script>
+    <script src="js/pwa.js?v=38"></script>
 </body>
 </html>

@@ -265,6 +265,7 @@
             applyAutoTheme();
             setInterval(applyAutoTheme, 60 * 1000); // escuro automático pela hora, sem polling de dados
             updateSoundToggle();
+            updatePigPrivacy();
         }
 
         // Escuro automático: 18h–6h. Escolha manual (botão) sempre vence.
@@ -527,6 +528,29 @@
             return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
         }
 
+        // Privacidade do porquinho: cifrão nos olhos = valores à mostra;
+        // patinhas nos olhos = valores escondidos (••••) no início e nas
+        // caixinhas. Preferência salva no aparelho.
+        let valuesHidden = localStorage.getItem('casa_valores_ocultos') === '1';
+        function privacyBRL(val) { return valuesHidden ? 'R$ ••••' : formatBRL(val); }
+        function updatePigPrivacy() {
+            const btn = document.getElementById('pigPrivacyBtn');
+            const img = document.getElementById('pigPrivacyImg');
+            if (img && window.CASA_PIG) img.src = valuesHidden ? window.CASA_PIG.fechado : window.CASA_PIG.aberto;
+            if (btn) {
+                btn.setAttribute('aria-pressed', valuesHidden ? 'true' : 'false');
+                btn.title = valuesHidden ? 'Mostrar valores' : 'Esconder valores';
+                btn.setAttribute('aria-label', btn.title);
+            }
+        }
+        function toggleValuesPrivacy() {
+            valuesHidden = !valuesHidden;
+            localStorage.setItem('casa_valores_ocultos', valuesHidden ? '1' : '0');
+            updatePigPrivacy();
+            renderSummary();
+            renderBoxes();
+        }
+
         function setupIconPicker() {
             const container = document.getElementById('iconPicker');
             container.innerHTML = ICON_PALETTE.map((item, idx) => `
@@ -573,7 +597,7 @@
                 }
             });
 
-            document.getElementById('totalBalance').innerText = formatBRL(totalBalance);
+            document.getElementById('totalBalance').innerText = privacyBRL(totalBalance);
             document.getElementById('boxCountText').innerText = `${appState.boxes.length} Caixa(s) ativa(s)`;
             document.getElementById('completedBoxesCountText').innerText = targetableBoxesCount > 0 ? `${completedBoxes}/${targetableBoxesCount} Metas` : 'Caixas Infinitas';
 
@@ -587,11 +611,11 @@
                 if (item.type === 'deposit') monthDeposits += amount;
                 else if (item.type === 'withdraw') monthWithdrawals += amount;
             });
-            document.getElementById('monthDeposits').innerText = formatBRL(monthDeposits);
-            document.getElementById('monthWithdrawals').innerText = formatBRL(monthWithdrawals);
+            document.getElementById('monthDeposits').innerText = privacyBRL(monthDeposits);
+            document.getElementById('monthWithdrawals').innerText = privacyBRL(monthWithdrawals);
             const monthNet = monthDeposits - monthWithdrawals;
             const netEl = document.getElementById('monthNet');
-            netEl.innerText = `${monthNet < 0 ? '−' : ''}${formatBRL(Math.abs(monthNet))}`;
+            netEl.innerText = valuesHidden ? 'R$ ••••' : `${monthNet < 0 ? '−' : ''}${formatBRL(Math.abs(monthNet))}`;
             netEl.className = monthNet < 0 ? 'is-net-negative' : '';
             document.getElementById('monthLabel').innerText = dayjs().format('MMMM [de] YYYY');
 
@@ -635,7 +659,7 @@
                 const toPct = pctEl ? parseFloat(pctEl.dataset.to) : NaN;
                 if (reduceMotion) {
                     if (fill && !isNaN(toWidth)) fill.style.width = toWidth + '%';
-                    if (balanceEl && !isNaN(toBalance)) balanceEl.innerText = formatBRL(toBalance);
+                    if (balanceEl && !isNaN(toBalance)) balanceEl.innerText = privacyBRL(toBalance);
                     if (pctEl && !isNaN(toPct)) pctEl.innerText = (Math.round(toPct * 10) / 10) + '%';
                     return;
                 }
@@ -651,7 +675,7 @@
                         fill.style.width = (fromWidth + (toWidth - fromWidth) * eased) + '%';
                     }
                     if (balanceEl && !isNaN(fromBalance) && !isNaN(toBalance)) {
-                        balanceEl.innerText = formatBRL(fromBalance + (toBalance - fromBalance) * eased);
+                        balanceEl.innerText = valuesHidden ? 'R$ ••••' : formatBRL(fromBalance + (toBalance - fromBalance) * eased);
                     }
                     if (pctEl && !isNaN(fromPct) && !isNaN(toPct)) {
                         pctEl.innerText = (Math.round((fromPct + (toPct - fromPct) * eased) * 10) / 10) + '%';
@@ -707,11 +731,11 @@
                     <div class="mt-4 flex items-end justify-between gap-3">
                         <div>
                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo</p>
-                            <p class="box-balance-value text-2xl font-extrabold text-slate-900 dark:text-white leading-tight" data-from="${fromBalance}" data-to="${box.balance}">${formatBRL(fromBalance)}</p>
+                            <p class="box-balance-value text-2xl font-extrabold text-slate-900 dark:text-white leading-tight" data-from="${fromBalance}" data-to="${box.balance}">${privacyBRL(fromBalance)}</p>
                         </div>
                         <div class="text-right">
                             <p class="box-pct-value text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight" ${hasTarget ? `data-from="${fromPct}" data-to="${progressPct}"` : ''}>${hasTarget ? (Math.round(fromPct * 10) / 10) + '%' : '∞'}</p>
-                            <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + formatBRL(box.target) : 'sem limite'}</p>
+                            <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + privacyBRL(box.target) : 'sem limite'}</p>
                         </div>
                     </div>
 
@@ -720,8 +744,8 @@
                             <div class="box-progress-fill ${isFull ? 'is-full' : ''}" data-from-width="${fromPct}" data-to-width="${progressPct}" style="width: ${fromPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
                         </div>
                         <div class="flex items-center justify-between mt-1.5 text-[11px] font-semibold">
-                            <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + formatBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
-                            <span class="text-slate-400">${formatBRL(box.balance)}${hasTarget ? ' / ' + formatBRL(box.target) : ''}</span>
+                            <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + privacyBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
+                            <span class="text-slate-400">${privacyBRL(box.balance)}${hasTarget ? ' / ' + privacyBRL(box.target) : ''}</span>
                         </div>
                     </div>
 
