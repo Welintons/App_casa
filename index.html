@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=30"></script>
+    <script src="js/tailwind-config.js?v=31"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=30">
+    <link rel="stylesheet" href="css/app.css?v=31">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -348,6 +348,45 @@
 
                 <!-- PANE 6: RELATÓRIOS & GRÁFICOS -->
                 <section class="finance-pane space-y-4" data-pane="relatorios" aria-label="Relatórios e Gráficos" hidden>
+                    <div class="report-hero">
+                        <div>
+                            <p class="report-hero-kicker">📊 O mês da casa</p>
+                            <h3 id="reportMonthLabel" class="report-hero-title">—</h3>
+                            <p id="reportHeroSub" class="report-hero-sub">Entrou, saiu e sobrou — sem enfeite.</p>
+                        </div>
+                        <div class="report-month-nav">
+                            <button type="button" onclick="moveReportMonth(-1)" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button type="button" id="reportNextMonthBtn" onclick="moveReportMonth(1)" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <div id="reportKpis" class="report-kpis"></div>
+
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-brand-500"></i> Evolução do total guardado
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mb-3">Dia a dia do mês, pelo histórico de movimentações.</p>
+                        <div class="relative h-52"><canvas id="evolutionChart"></canvas></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-arrow-trend-down text-rose-500"></i> Pra onde foi — gasto por caixinha
+                            </h3>
+                            <div id="reportByBox"></div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-people-roof text-brand-500"></i> Quem aportou, quem gastou
+                            </h3>
+                            <div id="reportByPerson"></div>
+                        </div>
+                    </div>
+
+                    <div id="reportInsights" class="report-insights"></div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                             <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-4 flex items-center gap-2">
@@ -359,28 +398,33 @@
                                     <i class="fa-solid fa-chart-area text-3xl mb-1 block opacity-40"></i> Sem saldos para exibir
                                 </div>
                             </div>
+                            <div id="chartLegendValues" class="mt-3 space-y-1.5"></div>
                         </div>
                         <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
                             <div>
                                 <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
-                                    <i class="fa-solid fa-file-invoice-dollar text-brand-500"></i> Indicadores de Desempenho
+                                    <i class="fa-solid fa-share-nodes text-brand-500"></i> Levar o relatório
                                 </h3>
-                                <div class="space-y-2.5 text-xs" id="financialMetricsList"></div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Resumo do mês pra compartilhar, planilha do histórico ou backup completo da casa.</p>
+                                <button onclick="shareReport()" class="w-full py-3 px-3 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-md shadow-brand-600/25">
+                                    <i class="fa-solid fa-share-nodes"></i> Compartilhar resumo do mês
+                                </button>
+                                <div class="mt-2 grid grid-cols-2 gap-2">
+                                    <button onclick="exportBackupCSV()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-file-csv text-emerald-600"></i> Backup planilha
+                                    </button>
+                                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-file-arrow-down text-brand-600"></i> Backup completo
+                                    </button>
+                                </div>
                             </div>
                             <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center text-xs text-slate-400">
                                 <span>Atualizado em tempo real</span>
                                 <button onclick="loadFromSupabase()" class="text-brand-600 dark:text-brand-400 font-bold hover:underline">Atualizar</button>
                             </div>
-                            <div class="mt-3 grid grid-cols-2 gap-2">
-                                <button onclick="exportBackupCSV()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-file-csv text-emerald-600"></i> Backup planilha
-                                </button>
-                                <button onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-file-arrow-down text-brand-600"></i> Backup completo
-                                </button>
-                            </div>
                         </div>
                     </div>
+                    <p class="text-[11px] text-slate-400 px-1">Comparação com o mês passado usa o histórico registrado — se o app começou no meio do mês, o mês anterior pode estar incompleto.</p>
                 </section>
 
                 <!-- PANE 7: HISTÓRICO -->
@@ -528,7 +572,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição</label>
+                    <label id="txDescLabel" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição</label>
                     <input type="text" id="txDescInput" placeholder="Ex: Compra..."
                         class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 text-slate-800 dark:text-white text-xs">
                 </div>
@@ -791,8 +835,8 @@
                         class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm font-semibold">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição (opcional)</label>
-                    <input type="text" id="quickExpenseDesc" placeholder="Ex: Mercado, farmácia..."
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Pra onde foi? <span class="text-rose-500">(obrigatório)</span></label>
+                    <input type="text" id="quickExpenseDesc" required minlength="3" placeholder="Ex: Mercado, farmácia..."
                         class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm">
                 </div>
                 <div id="quickExpenseReceiptWrap" class="hidden">
@@ -829,8 +873,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=30"></script>
-    <script src="js/app.js?v=30"></script>
-    <script src="js/pwa.js?v=30"></script>
+    <script src="js/config.js?v=31"></script>
+    <script src="js/app.js?v=31"></script>
+    <script src="js/pwa.js?v=31"></script>
 </body>
 </html>

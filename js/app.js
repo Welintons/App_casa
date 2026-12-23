@@ -46,6 +46,8 @@
 
         let selectedIconIndex = 0;
         let chartInstance = null;
+        let evolutionChartInstance = null;
+        let reportMonthOffset = 0;
         let isSidebarCollapsed = false;
         let supabaseClient = null;
         let currentPantryFilter = 'all';
@@ -482,6 +484,7 @@
             localStorage.setItem('app_theme_manual', '1'); // escolha manual vence o automático
             if (chartInstance) chartInstance.destroy();
             initChart();
+            renderReports();
         }
 
         function formatBRL(val) {
@@ -517,7 +520,7 @@
             renderOrders();
             renderDebts();
             renderHistory();
-            renderMetrics();
+            renderReports();
             renderAlerts();
             updateChart();
         }
@@ -1270,33 +1273,273 @@
             }).join('');
         }
 
-        function renderMetrics() {
-            const container = document.getElementById('financialMetricsList');
-            const totalBalance = appState.boxes.reduce((acc, b) => acc + (b.balance || 0), 0);
-            const totalTarget = appState.boxes.reduce((acc, b) => acc + (b.target || 0), 0);
+        // ===== Relatórios & Gráficos: dashboard do mês =====
+        function moveReportMonth(delta) {
+            reportMonthOffset = Math.min(0, reportMonthOffset + delta);
+            renderReports();
+        }
 
-            container.innerHTML = `
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Total Acumulado:</span>
-                    <strong class="text-slate-800 dark:text-white">${formatBRL(totalBalance)}</strong>
+        function reportBaseDate() { return dayjs().add(reportMonthOffset, 'month'); }
+
+        function monthMovements(base) {
+            return (appState.history || []).filter(item => {
+                const d = dayjs(item.timestamp);
+                return d.isValid() && d.year() === base.year() && d.month() === base.month();
+            });
+        }
+
+        function monthStats(base) {
+            const movs = monthMovements(base);
+            let entrou = 0, saiu = 0;
+            movs.forEach(m => {
+                const v = Number(m.amount) || 0;
+                if (m.type === 'deposit') entrou += v; else if (m.type === 'withdraw') saiu += v;
+            });
+            return { movs, entrou, saiu, sobrou: entrou - saiu };
+        }
+
+        function deltaChip(atual, anterior, invertido) {
+            if (!anterior) return '<span class="report-delta is-flat">sem base no mês passado</span>';
+            const diff = atual - anterior;
+            const pct = Math.round(Math.abs(diff) / Math.abs(anterior) * 100);
+            const bom = invertido ? diff < 0 : diff > 0;
+            const cls = diff === 0 ? 'is-flat' : (bom ? 'is-good' : 'is-bad');
+            const seta = diff === 0 ? '＝' : (diff > 0 ? '▲' : '▼');
+            return `<span class="report-delta ${cls}">${seta} ${pct}% vs mês passado</span>`;
+        }
+
+        function renderReports() {
+            const kpis = document.getElementById('reportKpis');
+            if (!kpis) return;
+            const base = reportBaseDate();
+            const atual = monthStats(base);
+            const anterior = monthStats(base.subtract(1, 'month'));
+            const isCurrent = reportMonthOffset === 0;
+            const diasDecorridos = isCurrent ? dayjs().date() : base.daysInMonth();
+
+            const label = document.getElementById('reportMonthLabel');
+            if (label) {
+                const txt = base.format('MMMM [de] YYYY');
+                label.innerText = txt.charAt(0).toUpperCase() + txt.slice(1);
+            }
+            const nextBtn = document.getElementById('reportNextMonthBtn');
+            if (nextBtn) nextBtn.disabled = isCurrent;
+            const sub = document.getElementById('reportHeroSub');
+            if (sub) sub.innerText = atual.movs.length
+                ? `${atual.movs.length} movimentação(ões) registrada(s) no mês.`
+                : 'Nenhuma movimentação registrada neste mês ainda.';
+
+            kpis.innerHTML = `
+                <div class="report-kpi is-in">
+                    <span class="report-kpi-label">⬇️ Entrou</span>
+                    <strong>${formatBRL(atual.entrou)}</strong>
+                    ${deltaChip(atual.entrou, anterior.entrou, false)}
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Soma das Metas:</span>
-                    <strong class="text-slate-800 dark:text-white">${formatBRL(totalTarget)}</strong>
+                <div class="report-kpi is-out">
+                    <span class="report-kpi-label">⬆️ Saiu</span>
+                    <strong>${formatBRL(atual.saiu)}</strong>
+                    ${deltaChip(atual.saiu, anterior.saiu, true)}
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Total na Despensa:</span>
-                    <strong class="text-slate-800 dark:text-white">${appState.pantry.reduce((a,b)=>a+b.qty,0)} unidades</strong>
+                <div class="report-kpi is-net ${atual.sobrou < 0 ? 'is-negative' : ''}">
+                    <span class="report-kpi-label">${atual.sobrou < 0 ? '📉 Faltou' : '🐷 Sobrou'}</span>
+                    <strong>${atual.sobrou < 0 ? '−' : ''}${formatBRL(Math.abs(atual.sobrou))}</strong>
+                    ${deltaChip(atual.sobrou, anterior.sobrou, false)}
+                </div>`;
+
+            renderReportByBox(atual);
+            renderReportByPerson(atual);
+            renderReportInsights(base, atual, diasDecorridos, isCurrent);
+            updateEvolutionChart(base, isCurrent);
+        }
+
+        function renderReportByBox(atual) {
+            const el = document.getElementById('reportByBox');
+            if (!el) return;
+            const porCaixa = {};
+            atual.movs.filter(m => m.type === 'withdraw').forEach(m => {
+                porCaixa[m.boxName] = (porCaixa[m.boxName] || 0) + (Number(m.amount) || 0);
+            });
+            const rows = Object.entries(porCaixa).sort((a, b) => b[1] - a[1]);
+            if (!rows.length) {
+                el.innerHTML = casaEmpty('🎉', 'Nada saiu neste mês', 'Quando houver gasto, ele aparece aqui por caixinha.');
+                return;
+            }
+            const max = rows[0][1];
+            el.innerHTML = rows.map(([nome, valor], i) => {
+                const box = (appState.boxes || []).find(b => b.name === nome);
+                const cor = (boxArt(box || { name: nome }) || {}).color || (box && box.color) || '#f43f5e';
+                const pct = atual.saiu > 0 ? Math.round(valor / atual.saiu * 100) : 0;
+                return `
+                <div class="report-bar-row">
+                    <div class="report-bar-head">
+                        <span>${escapeHtml(nome)}${i === 0 ? ' <span class="report-drain">mais drena 💧</span>' : ''}</span>
+                        <strong>${formatBRL(valor)} <small>${pct}%</small></strong>
+                    </div>
+                    <div class="report-bar-track"><div class="report-bar-fill" style="--w:${Math.max(4, valor / max * 100)}%;background:linear-gradient(90deg,${cor},${cor}bb)"></div></div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderReportByPerson(atual) {
+            const el = document.getElementById('reportByPerson');
+            if (!el) return;
+            const pessoas = {};
+            atual.movs.forEach(m => {
+                const nome = displayUserName(m.autor, m.autorId) || 'Sem registro';
+                if (!pessoas[nome]) pessoas[nome] = { entrou: 0, saiu: 0 };
+                if (m.type === 'deposit') pessoas[nome].entrou += Number(m.amount) || 0;
+                else if (m.type === 'withdraw') pessoas[nome].saiu += Number(m.amount) || 0;
+            });
+            const rows = Object.entries(pessoas).sort((a, b) => (b[1].entrou + b[1].saiu) - (a[1].entrou + a[1].saiu));
+            if (!rows.length) {
+                el.innerHTML = casaEmpty('👥', 'Sem movimentação no mês', 'Quem aportar ou gastar aparece aqui.');
+                return;
+            }
+            const max = Math.max(...rows.map(([, v]) => Math.max(v.entrou, v.saiu)), 1);
+            el.innerHTML = rows.map(([nome, v]) => `
+                <div class="report-person">
+                    <div class="report-person-head"><span class="report-avatar">${escapeHtml(nome.charAt(0).toUpperCase())}</span><strong>${escapeHtml(nome)}</strong></div>
+                    <div class="report-bar-row">
+                        <div class="report-bar-head"><span>aportou</span><strong class="text-emerald-600 dark:text-emerald-400">${formatBRL(v.entrou)}</strong></div>
+                        <div class="report-bar-track"><div class="report-bar-fill" style="--w:${Math.max(v.entrou ? 4 : 0, v.entrou / max * 100)}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div>
+                    </div>
+                    <div class="report-bar-row">
+                        <div class="report-bar-head"><span>gastou</span><strong class="text-rose-600 dark:text-rose-400">${formatBRL(v.saiu)}</strong></div>
+                        <div class="report-bar-track"><div class="report-bar-fill" style="--w:${Math.max(v.saiu ? 4 : 0, v.saiu / max * 100)}%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div>
+                    </div>
+                </div>`).join('')
+                + (pessoas['Sem registro'] ? '<p class="text-[11px] text-slate-400 mt-2">“Sem registro” = movimentação antiga, de antes do cadastro de usuários.</p>' : '');
+        }
+
+        function renderReportInsights(base, atual, diasDecorridos, isCurrent) {
+            const el = document.getElementById('reportInsights');
+            if (!el) return;
+            const gastos = atual.movs.filter(m => m.type === 'withdraw');
+            const mediaDia = diasDecorridos > 0 ? atual.saiu / diasDecorridos : 0;
+            const maior = gastos.slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0];
+            const diasComGasto = new Set(gastos.map(m => dayjs(m.timestamp).date()));
+            const diasSemGastar = Math.max(0, diasDecorridos - diasComGasto.size);
+            let sequencia = 0;
+            if (isCurrent) {
+                for (let d = dayjs().date(); d >= 1; d--) {
+                    if (diasComGasto.has(d)) break;
+                    sequencia++;
+                }
+            }
+
+            // Previsão do Aluguel: falta ÷ ritmo estimado (entradas do mês × % da caixinha)
+            const aluguel = (appState.boxes || []).find(b => normalizeText(b.name).includes('aluguel'));
+            let aluguelHtml = '';
+            if (aluguel && aluguel.target > 0) {
+                const falta = Math.max(0, aluguel.target - (aluguel.balance || 0));
+                const pctMeta = Math.min(100, Math.round((aluguel.balance || 0) / aluguel.target * 100));
+                let previsao;
+                if (falta <= 0) previsao = 'Meta fechada 🎉';
+                else {
+                    const ritmoDia = diasDecorridos > 0 ? (atual.entrou / diasDecorridos) * ((parseFloat(aluguel.pct) || 0) / 100) : 0;
+                    previsao = ritmoDia > 0
+                        ? `nesse ritmo fecha por volta de <strong>${dayjs().add(Math.ceil(falta / ritmoDia), 'day').format('DD/MM')}</strong>`
+                        : 'sem entradas no mês pra prever o fechamento';
+                }
+                aluguelHtml = `
+                <div class="report-insight is-wide">
+                    <span class="report-insight-icon">🏠</span>
+                    <div class="flex-1">
+                        <p class="report-insight-title">Aluguel: ${formatBRL(aluguel.balance || 0)} de ${formatBRL(aluguel.target)} (${pctMeta}%)</p>
+                        <div class="report-bar-track mt-1.5"><div class="report-bar-fill" style="--w:${pctMeta}%;background:linear-gradient(90deg,#2563eb,#60a5fa)"></div></div>
+                        <p class="report-insight-sub">${falta > 0 ? `Faltam <strong>${formatBRL(falta)}</strong> — ${previsao}.` : previsao}</p>
+                    </div>
+                </div>`;
+            }
+
+            el.innerHTML = aluguelHtml + `
+                <div class="report-insight">
+                    <span class="report-insight-icon">📅</span>
+                    <div><p class="report-insight-title">${formatBRL(mediaDia)}/dia</p>
+                    <p class="report-insight-sub">gasto médio por dia no mês</p></div>
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Pedidos Pendentes:</span>
-                    <strong class="text-amber-500">${appState.orders.filter(o=>o.status==='pending').length} solicitações</strong>
+                <div class="report-insight">
+                    <span class="report-insight-icon">💸</span>
+                    <div><p class="report-insight-title">${maior ? formatBRL(Number(maior.amount) || 0) : '—'}</p>
+                    <p class="report-insight-sub">${maior ? `maior gasto: ${escapeHtml(maior.description || maior.boxName)} · ${dayjs(maior.timestamp).format('DD/MM')}${displayUserName(maior.autor, maior.autorId) ? ' · ' + escapeHtml(displayUserName(maior.autor, maior.autorId)) : ''}` : 'nenhum gasto no mês'}</p></div>
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Dívidas Pendentes:</span>
-                    <strong class="text-rose-600 dark:text-rose-400">${appState.debts.filter(d=>!d.paid).length} contas</strong>
-                </div>
-            `;
+                <div class="report-insight">
+                    <span class="report-insight-icon">🌿</span>
+                    <div><p class="report-insight-title">${diasSemGastar} dia(s) sem gastar</p>
+                    <p class="report-insight-sub">${isCurrent ? `sequência atual: ${sequencia} dia(s)` : 'no mês fechado'}</p></div>
+                </div>`;
+        }
+
+        function updateEvolutionChart(base, isCurrent) {
+            const canvas = document.getElementById('evolutionChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const totalAgora = (appState.boxes || []).reduce((a, b) => a + (b.balance || 0), 0);
+            const ultimoDia = isCurrent ? dayjs().date() : base.daysInMonth();
+            // Âncora no total atual e volta pelo histórico: o fim da curva é o saldo real de hoje.
+            const netApos = (limite) => (appState.history || []).reduce((acc, m) => {
+                const d = dayjs(m.timestamp);
+                if (!d.isValid() || !d.isAfter(limite)) return acc;
+                return acc + (m.type === 'deposit' ? (Number(m.amount) || 0) : -(Number(m.amount) || 0));
+            }, 0);
+            const labels = [], dados = [];
+            for (let dia = 1; dia <= ultimoDia; dia++) {
+                const fimDoDia = base.date(dia).endOf('day');
+                labels.push(String(dia));
+                dados.push(Math.round((totalAgora - netApos(fimDoDia)) * 100) / 100);
+            }
+            const isDark = document.documentElement.classList.contains('dark');
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 220);
+            grad.addColorStop(0, 'rgba(34,197,94,.38)');
+            grad.addColorStop(1, 'rgba(34,197,94,0)');
+            if (evolutionChartInstance) evolutionChartInstance.destroy();
+            evolutionChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [{ data: dados, borderColor: '#22c55e', backgroundColor: grad, fill: true, tension: .45, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#22c55e' }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: 'index' },
+                    animation: { duration: 700, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { title: (items) => `Dia ${items[0].label}`, label: (c) => ` Guardado: ${formatBRL(c.raw)}` } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: isDark ? '#94a3b8' : '#64748b', font: { size: 10, family: 'Inter' } } },
+                        y: { grid: { color: isDark ? 'rgba(148,163,184,.12)' : 'rgba(100,116,139,.12)' }, ticks: { maxTicksLimit: 5, color: isDark ? '#94a3b8' : '#64748b', font: { size: 10, family: 'Inter' }, callback: (v) => 'R$ ' + v } }
+                    }
+                }
+            });
+        }
+
+        async function shareReport() {
+            const base = reportBaseDate();
+            const atual = monthStats(base);
+            const mes = base.format('MMMM [de] YYYY');
+            const porCaixa = {};
+            atual.movs.filter(m => m.type === 'withdraw').forEach(m => {
+                porCaixa[m.boxName] = (porCaixa[m.boxName] || 0) + (Number(m.amount) || 0);
+            });
+            const top = Object.entries(porCaixa).sort((a, b) => b[1] - a[1])[0];
+            const texto = [
+                `🏡 Pé-de-Meia — ${mes.charAt(0).toUpperCase() + mes.slice(1)}`,
+                `⬇️ Entrou: ${formatBRL(atual.entrou)}`,
+                `⬆️ Saiu: ${formatBRL(atual.saiu)}`,
+                `${atual.sobrou < 0 ? '📉 Faltou' : '🐷 Sobrou'}: ${formatBRL(Math.abs(atual.sobrou))}`,
+                top ? `💧 Mais drenou: ${top[0]} (${formatBRL(top[1])})` : '',
+                `💰 Total guardado hoje: ${formatBRL((appState.boxes || []).reduce((a, b) => a + (b.balance || 0), 0))}`
+            ].filter(Boolean).join('\n');
+            try {
+                if (navigator.share) { await navigator.share({ title: 'Pé-de-Meia — relatório do mês', text: texto }); return; }
+                throw new Error('sem share');
+            } catch (e) {
+                try {
+                    await navigator.clipboard.writeText(texto);
+                    showAlert('Copiado', 'Resumo do mês copiado. É só colar onde quiser.', 'success');
+                } catch (_) {
+                    showAlert('Resumo do mês', texto, 'info');
+                }
+            }
         }
 
         let pendingAporte = null;
@@ -1656,6 +1899,12 @@
                 submitBtn.className = 'w-1/2 py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs shadow-md';
                 submitBtn.innerText = 'Confirmar Saída';
             }
+            const descLabel = document.getElementById('txDescLabel');
+            if (descLabel) descLabel.innerHTML = type === 'withdraw'
+                ? 'Pra onde foi? <span class="text-rose-500">(obrigatório)</span>'
+                : 'Descrição';
+            const descInput = document.getElementById('txDescInput');
+            if (descInput) descInput.placeholder = type === 'withdraw' ? 'Ex: Mercado, farmácia, conta de luz...' : 'Ex: Salário, bico...';
             updateTxPreview();
         }
 
@@ -1668,6 +1917,14 @@
 
             const box = appState.boxes.find(b => b.id == boxId);
             if (!box || !amount || amount <= 0) return;
+
+            // Trava da casa: retirada sem dizer pra onde foi não salva.
+            if (type === 'withdraw' && desc.length < 3) {
+                showAlert('Pra onde foi?', 'Retirada sem descrição não salva. Conta pra onde foi esse dinheiro.', 'warning');
+                const descInput = document.getElementById('txDescInput');
+                if (descInput) descInput.focus();
+                return;
+            }
 
             if (type === 'withdraw' && amount > box.balance) {
                 showAlert('Erro', `Saldo insuficiente. Disponível: ${formatBRL(box.balance)}.`, 'error');
@@ -1933,7 +2190,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11, family: 'Inter' }, color: isDark ? '#cbd5e1' : '#475569' } },
+                        legend: { display: false, position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11, family: 'Inter' }, color: isDark ? '#cbd5e1' : '#475569' } },
                         tooltip: { callbacks: { label: function(context) { return ` ${context.label}: ${formatBRL(context.raw)}`; } } }
                     },
                     cutout: '70%'
@@ -1956,6 +2213,15 @@
             }
 
             noDataEl.classList.add('hidden');
+            const legendEl = document.getElementById('chartLegendValues');
+            if (legendEl) {
+                const total = boxesWithBalance.reduce((a, b) => a + (b.balance || 0), 0);
+                legendEl.innerHTML = boxesWithBalance.slice().sort((a, b) => (b.balance || 0) - (a.balance || 0)).map(b => `
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>${escapeHtml(b.name)}</span>
+                        <strong class="text-slate-800 dark:text-white">${formatBRL(b.balance || 0)} <small class="text-slate-400 font-semibold">${total > 0 ? Math.round((b.balance || 0) / total * 100) : 0}%</small></strong>
+                    </div>`).join('');
+            }
             chartInstance.data.labels = boxesWithBalance.map(b => b.name);
             chartInstance.data.datasets[0].data = boxesWithBalance.map(b => b.balance);
             chartInstance.data.datasets[0].backgroundColor = boxesWithBalance.map(b => b.color);
@@ -2013,6 +2279,11 @@
 
         async function handleQuickExpense(e) {
             e.preventDefault();
+            if (document.getElementById('quickExpenseDesc').value.trim().length < 3) {
+                showAlert('Pra onde foi?', 'Retirada sem descrição não salva. Conta pra onde foi esse dinheiro.', 'warning');
+                document.getElementById('quickExpenseDesc').focus();
+                return;
+            }
             document.getElementById('txBoxId').value = document.getElementById('quickExpenseBox').value;
             document.getElementById('txAmountInput').value = document.getElementById('quickExpenseAmount').value;
             document.getElementById('txDescInput').value = document.getElementById('quickExpenseDesc').value;
