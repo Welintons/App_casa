@@ -10,8 +10,39 @@
             { icon: 'fa-credit-card', color: '#ef4444' },
             { icon: 'fa-lightbulb', color: '#f97316' },
             { icon: 'fa-car', color: '#06b6d4' },
-            { icon: 'fa-graduation-cap', color: '#a855f7' }
+            { icon: 'fa-graduation-cap', color: '#a855f7' },
+            { icon: 'fa-bolt', color: '#f59e0b' },
+            { icon: 'fa-cart-shopping', color: '#16a34a' },
+            { icon: 'fa-baby', color: '#38bdf8' },
+            { icon: 'fa-tv', color: '#6366f1' },
+            { icon: 'fa-champagne-glasses', color: '#ec4899' },
+            { icon: 'fa-vault', color: '#b45309' }
         ];
+
+        // Ícones próprios das caixinhas da casa (SVG desenhado, estilo fofo e limpo).
+        // Casa pelo nome; caixinha nova/fora da lista usa o ícone escolhido no cadastro.
+        const BOX_ART = [
+            { match: 'aluguel', color: '#2563eb', bg: '#dbeafe', svg: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/><circle cx="17.8" cy="6.2" r="1.6" fill="currentColor" stroke="none" opacity=".45"/>' },
+            { match: 'conta', color: '#d97706', bg: '#fef3c7', svg: '<path d="M13 2.5 5.5 13H11l-1 8.5L17.5 11H12z" fill="currentColor" fill-opacity=".18"/>' },
+            { match: 'mantimento', color: '#16a34a', bg: '#dcfce7', svg: '<path d="M3.5 5h2l2.2 11h10.6l1.7-8H7"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M10 8.5c1.2-1.8 3-2.4 5-2-.3 2-1.4 3.4-3.2 4"/>' },
+            { match: 'dante', color: '#0284c7', bg: '#e0f2fe', svg: '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 5c.2-1.8 1.5-2.7 3.2-2.5-.1 1.7-1.1 2.7-2.6 2.9"/><circle cx="9.4" cy="11.8" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="11.8" r="1" fill="currentColor" stroke="none"/><path d="M9.4 15c.9 1.1 4.3 1.1 5.2 0"/><circle cx="7.6" cy="14.2" r="1.1" fill="currentColor" stroke="none" opacity=".35"/><circle cx="16.4" cy="14.2" r="1.1" fill="currentColor" stroke="none" opacity=".35"/>' },
+            { match: 'iptv', color: '#6366f1', bg: '#e0e7ff', svg: '<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M8.5 3.5 12 7l3.5-3.5"/><path d="M10.5 10.8v4.4l4-2.2z" fill="currentColor" stroke="none"/>' },
+            { match: 'lazer', color: '#db2777', bg: '#fce7f3', svg: '<path d="M7 3.5h10l-1.2 6.2a4 4 0 0 1-7.6 0z"/><path d="M12 13.5V20M8.5 20.5h7"/><circle cx="10.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/><circle cx="13.8" cy="8.6" r=".7" fill="currentColor" stroke="none"/><path d="M18.5 3l.6 1.6L20.7 5l-1.6.6L18.5 7.2 17.9 5.6 16.3 5l1.6-.4z" fill="currentColor" stroke="none"/>' },
+            { match: 'reserva', color: '#b45309', bg: '#fef3c7', svg: '<rect x="4" y="5" width="16" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.6"/><path d="M12 8.9v1.6M12 14.5v1.6M8.4 12.5H10M14 12.5h1.6"/><circle cx="12" cy="12.5" r=".8" fill="currentColor" stroke="none"/>' }
+        ];
+        function boxArt(box) {
+            const n = normalizeText(box && box.name);
+            return BOX_ART.find(a => n.includes(a.match)) || null;
+        }
+        function boxIconHtml(box, sizeClass) {
+            const art = boxArt(box);
+            const color = art ? art.color : (box.color || '#16a34a');
+            const bg = art ? art.bg : 'rgba(22,163,74,.12)';
+            const inner = art
+                ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art.svg}</svg>`
+                : `<i class="fa-solid ${box.icon || 'fa-piggy-bank'}"></i>`;
+            return `<div class="box-icon-tile ${sizeClass || ''}" style="--box-color:${color};--box-bg:${bg}">${inner}</div>`;
+        }
 
         let selectedIconIndex = 0;
         let chartInstance = null;
@@ -485,16 +516,14 @@
                 const formattedProgressPct = Math.round(progressPct * 10) / 10;
                 const falta = hasTarget ? Math.max(0, box.target - box.balance) : 0;
                 const boxIdStr = typeof box.id === 'string' ? `'${box.id}'` : box.id;
-                const color = box.color || '#16a34a';
+                const color = (boxArt(box) || {}).color || box.color || '#16a34a';
 
                 return `
                 <article class="box-card bg-white dark:bg-slate-800 rounded-3xl border ${isFull ? 'border-amber-300 dark:border-amber-500/50' : 'border-slate-200/80 dark:border-slate-700'} shadow-sm p-5 relative overflow-hidden">
                     <div class="absolute inset-x-0 top-0 h-1.5" style="background: linear-gradient(90deg, ${color}, #22c55e)"></div>
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-lg" style="background: linear-gradient(135deg, ${color}, #16a34a); box-shadow: 0 10px 20px -8px ${color}">
-                                <i class="fa-solid ${box.icon} text-lg"></i>
-                            </div>
+                            ${boxIconHtml(box, 'box-icon-lg')}
                             <div class="min-w-0">
                                 <h3 class="font-extrabold text-slate-800 dark:text-white text-base truncate">${escapeHtml(box.name)}</h3>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
@@ -1279,7 +1308,7 @@
                 return `
                     <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec > 0 ? '' : 'opacity-50'}">
                         <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background-color: ${box.color}"><i class="fa-solid ${box.icon}"></i></div>
+                            ${boxIconHtml(box, 'box-icon-sm')}
                             <div>
                                 <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
                                 <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : (rec > 0 ? 'só os quebrados' : 'fora deste aporte')}</span>
@@ -1339,7 +1368,7 @@
                 return `
                     <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                         <div class="flex items-center gap-3">
-                            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background-color: ${box.color}"><i class="fa-solid ${box.icon}"></i></div>
+                            ${boxIconHtml(box, 'box-icon-sm')}
                             <div>
                                 <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)}</h5>
                                 <span class="text-[10px] text-slate-400">Novo saldo: ${formatBRL(box.balance)}</span>
