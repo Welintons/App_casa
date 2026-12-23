@@ -18,6 +18,70 @@
         let isSidebarCollapsed = false;
         let supabaseClient = null;
         let currentPantryFilter = 'all';
+        let currentPantryShelf = 'all';
+        let pantrySearch = '';
+        let collapsedShelves = {};
+        let currentUserEmail = null;
+
+        const PANTRY_SHELVES = [
+            { id: 'alimentos', label: 'Alimentos', icon: '🍚' },
+            { id: 'limpeza', label: 'Limpeza', icon: '🧽' },
+            { id: 'higiene', label: 'Higiene', icon: '🧴' },
+            { id: 'dante', label: 'Dante', icon: '👶' },
+            { id: 'cuscuz', label: 'Cuscuz', icon: '🐈' },
+            { id: 'outros', label: 'Outros', icon: '📦' }
+        ];
+
+        function normalizeText(s) {
+            return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function shelfOf(item) {
+            return PANTRY_SHELVES.some(s => s.id === item.category) ? item.category : 'outros';
+        }
+
+        function shelfInfo(id) {
+            return PANTRY_SHELVES.find(s => s.id === id) || PANTRY_SHELVES[PANTRY_SHELVES.length - 1];
+        }
+
+        function suggestCategoryByName(name) {
+            const n = normalizeText(name);
+            if (!n.trim()) return 'outros';
+            if (/(racao|pet|gato|cuscuz)/.test(n) && /(racao|pet|gato)/.test(n)) return 'cuscuz';
+            if (/(fralda|mucilon|lenco umedecido|pomada|assadura|bebe|dante|mamadeira|chupeta)/.test(n)) return 'dante';
+            if (/(detergente|sabao|amaciante|esponja|agua sanitaria|desinfetante|limpeza|vassoura|rodo|alcool|cloro|multiuso)/.test(n)) return 'limpeza';
+            if (/(sabonete|shampoo|condicionador|papel higienico|pasta de dente|escova|desodorante|creme|hidratante|absorvente|barbear)/.test(n)) return 'higiene';
+            if (/(arroz|feijao|cafe|acucar|leite|manteiga|macarrao|sazon|bolacha|biscoito|carne|frango|peixe|sardinha|extrato|tomate|cuscuz|sal|ovos|ovo|farinha|oleo|azeite|queijo|presunto|pao|fruta|verdura|cebola|alho|batata)/.test(n)) return 'alimentos';
+            return 'outros';
+        }
+
+        function suggestPantryShelf(name) {
+            const select = document.getElementById('pantryCategoryInput');
+            if (!select || select.dataset.touched) return;
+            select.value = suggestCategoryByName(name);
+        }
+
+        function displayUserName(email) {
+            if (!email) return null;
+            const n = normalizeText(email);
+            if (n.includes('mila')) return 'Mila';
+            if (n.includes('wellington') || n.includes('welinton')) return 'Wellington';
+            const prefix = String(email).split('@')[0].replace(/[._-]+/g, ' ').trim();
+            return prefix ? prefix.charAt(0).toUpperCase() + prefix.slice(1) : null;
+        }
+
+        function formatPantryUpdated(item) {
+            if (!item.updatedAt) return '';
+            const d = dayjs(item.updatedAt);
+            if (!d.isValid()) return '';
+            const today = dayjs().startOf('day');
+            let when;
+            if (d.isSame(today, 'day')) when = `hoje às ${d.format('HH:mm')}`;
+            else if (d.isSame(today.subtract(1, 'day'), 'day')) when = `ontem às ${d.format('HH:mm')}`;
+            else when = d.format('DD/MM/YYYY');
+            const who = displayUserName(item.updatedBy);
+            return `atualizado ${when}${who ? ' · ' + who : ''}`;
+        }
         let currentOrderFilter = 'pending';
         let flatpickrInstance = null;
         let tomSelectInstance = null;
@@ -154,7 +218,7 @@
                 }));
 
                 appState.pantry = (pantryRes.data || []).map(p => ({
-                    id: p.id, name: p.name, qty: p.qty, ideal: p.ideal, unit: p.unit, boxId: p.box_id
+                    id: p.id, name: p.name, qty: p.qty, ideal: p.ideal, unit: p.unit, boxId: p.box_id, category: p.category || null, updatedAt: p.updated_at || null, updatedBy: p.updated_by || null
                 }));
 
                 appState.orders = (ordersRes.data || []).map(o => ({
@@ -357,8 +421,20 @@
             const summaryAlerts = document.getElementById('pantryAlertsSummary');
             
             let alertHtml = '';
-            if (criticalItems.length > 0) alertHtml += `<div class="text-[11px] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1"><i class="fa-solid fa-triangle-exclamation"></i> ${criticalItems.length} item(ns) esgotado(s)</div>`;
-            if (lowItems.length > 0) alertHtml += `<div class="text-[11px] font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1"><i class="fa-solid fa-clock"></i> ${lowItems.length} item(ns) abaixo do ideal</div>`;
+            const missingByShelf = {};
+            appState.pantry.filter(p => p.qty < p.ideal).forEach(p => {
+                const shelf = shelfOf(p);
+                if (!missingByShelf[shelf]) missingByShelf[shelf] = { critical: 0, low: 0 };
+                if (p.qty <= 0) missingByShelf[shelf].critical++; else missingByShelf[shelf].low++;
+            });
+            PANTRY_SHELVES.forEach(shelf => {
+                const m = missingByShelf[shelf.id];
+                if (!m) return;
+                const parts = [];
+                if (m.critical) parts.push(`${m.critical} esgotado(s)`);
+                if (m.low) parts.push(`${m.low} abaixo do ideal`);
+                alertHtml += `<div class="text-[11px] font-semibold ${m.critical ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'} flex items-center gap-1"><span>${shelf.icon}</span> ${shelf.label}: ${parts.join(' · ')}</div>`;
+            });
             if (criticalItems.length === 0 && lowItems.length === 0) alertHtml = `<p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Estoque 100% abastecido</p>`;
             summaryAlerts.innerHTML = alertHtml;
         }
@@ -837,98 +913,146 @@
             renderPantry();
         }
 
+        function setPantryShelf(shelf) {
+            currentPantryShelf = shelf;
+            renderPantry();
+        }
+
+        function setPantrySearch(value) {
+            pantrySearch = value || '';
+            renderPantry();
+        }
+
+        function toggleShelf(shelf) {
+            collapsedShelves[shelf] = !collapsedShelves[shelf];
+            renderPantry();
+        }
+
+        function renderPantryShelfChips() {
+            const wrap = document.getElementById('pantryShelfChips');
+            if (!wrap) return;
+            const chip = (id, label, count) => {
+                const active = currentPantryShelf === id;
+                return `<button onclick="setPantryShelf('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${active ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'}">${label} (${count})</button>`;
+            };
+            wrap.innerHTML = chip('all', 'Todas as prateleiras', appState.pantry.length) +
+                PANTRY_SHELVES.map(s => chip(s.id, `${s.icon} ${s.label}`, appState.pantry.filter(p => shelfOf(p) === s.id).length)).join('');
+        }
+
+        function pantryItemCard(item) {
+            const isCritical = item.qty <= 0;
+            const isLow = item.qty > 0 && item.qty < item.ideal;
+            const linkedBox = appState.boxes.find(b => b.id == item.boxId);
+            let badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
+            let badgeText = 'Estoque OK';
+            if (isCritical) {
+                badgeClass = 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300';
+                badgeText = 'Esgotado';
+            } else if (isLow) {
+                badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
+                badgeText = 'Baixo';
+            }
+            const itemIdStr = typeof item.id === 'string' ? `'${item.id}'` : item.id;
+            const updated = formatPantryUpdated(item);
+            return `
+            <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border ${isCritical ? 'border-rose-400 dark:border-rose-500/50' : (isLow ? 'border-amber-300' : 'border-slate-200 dark:border-slate-700')} shadow-sm flex items-center justify-between gap-3 transition-all">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span class="px-1.5 py-0.5 text-[9px] font-bold rounded ${badgeClass}">${badgeText}</span>
+                    </div>
+                    <h4 class="font-bold text-slate-800 dark:text-white text-xs truncate mt-0.5">${escapeHtml(item.name)}</h4>
+                    <div class="flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400 mt-0.5">
+                        <span>Ideal: <strong>${item.ideal} ${escapeHtml(item.unit || '')}</strong></span>
+                        ${linkedBox ? `<span>• Caixa: ${escapeHtml(linkedBox.name)}</span>` : ''}
+                    </div>
+                    ${updated ? `<p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(updated)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="text-right">
+                        <span class="text-sm font-extrabold text-slate-800 dark:text-white">${item.qty}</span>
+                        <span class="text-[10px] text-slate-500">${escapeHtml(item.unit || '')}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="updatePantryQty(${itemIdStr}, -1)" title="Diminuir" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 font-bold text-xs flex items-center justify-center transition-all"><i class="fa-solid fa-minus text-[9px]"></i></button>
+                        <button onclick="updatePantryQty(${itemIdStr}, 1)" title="Aumentar" class="w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 font-bold text-xs flex items-center justify-center transition-all"><i class="fa-solid fa-plus text-[9px]"></i></button>
+                    </div>
+                    <div class="flex items-center border-l border-slate-200 dark:border-slate-700 pl-1.5 ml-0.5 gap-0.5">
+                        <button onclick="editPantryItem(${itemIdStr})" title="Editar" class="p-1 text-slate-400 hover:text-slate-600 text-xs rounded"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deletePantryItem(${itemIdStr})" title="Excluir" class="p-1 text-slate-400 hover:text-rose-500 text-xs rounded"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
         function renderPantry() {
             const container = document.getElementById('pantryContainer');
-            
-            const totalCount = appState.pantry.length;
-            const okCount = appState.pantry.filter(p => p.qty >= p.ideal).length;
-            const lowCount = appState.pantry.filter(p => p.qty > 0 && p.qty < p.ideal).length;
-            const criticalCount = appState.pantry.filter(p => p.qty <= 0).length;
+            if (!container) return;
+            renderPantryShelfChips();
 
-            document.getElementById('countAll').innerText = totalCount;
-            document.getElementById('countOk').innerText = okCount;
-            document.getElementById('countLow').innerText = lowCount;
-            document.getElementById('countCritical').innerText = criticalCount;
+            document.getElementById('countAll').innerText = appState.pantry.length;
+            document.getElementById('countOk').innerText = appState.pantry.filter(p => p.qty >= p.ideal).length;
+            document.getElementById('countLow').innerText = appState.pantry.filter(p => p.qty > 0 && p.qty < p.ideal).length;
+            document.getElementById('countCritical').innerText = appState.pantry.filter(p => p.qty <= 0).length;
 
-            let filteredItems = appState.pantry;
-            if (currentPantryFilter === 'ok') filteredItems = appState.pantry.filter(p => p.qty >= p.ideal);
-            else if (currentPantryFilter === 'low') filteredItems = appState.pantry.filter(p => p.qty > 0 && p.qty < p.ideal);
-            else if (currentPantryFilter === 'critical') filteredItems = appState.pantry.filter(p => p.qty <= 0);
+            const search = normalizeText(pantrySearch).trim();
+            let filteredItems = appState.pantry.filter(item => {
+                if (currentPantryShelf !== 'all' && shelfOf(item) !== currentPantryShelf) return false;
+                if (currentPantryFilter === 'ok' && !(item.qty >= item.ideal)) return false;
+                if (currentPantryFilter === 'low' && !(item.qty > 0 && item.qty < item.ideal)) return false;
+                if (currentPantryFilter === 'critical' && !(item.qty <= 0)) return false;
+                if (search && !normalizeText(item.name).includes(search)) return false;
+                return true;
+            });
 
             if (filteredItems.length === 0) {
                 container.innerHTML = `
-                    <div class="sm:col-span-3 text-center py-8 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                    <div class="text-center py-8 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
                         <i class="fa-solid fa-box-open text-3xl text-slate-300 dark:text-slate-600 mb-1"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhum mantimento nesta categoria</p>
-                    </div>
-                `;
+                        <p class="text-slate-500 text-xs font-medium">Nenhum item nesta prateleira com esse filtro</p>
+                    </div>`;
                 return;
             }
 
-            container.innerHTML = filteredItems.map(item => {
-                const isCritical = item.qty <= 0;
-                const isLow = item.qty > 0 && item.qty < item.ideal;
-                const linkedBox = appState.boxes.find(b => b.id == item.boxId);
-
-                let badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
-                let badgeText = 'Estoque OK';
-                if (isCritical) {
-                    badgeClass = 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300';
-                    badgeText = 'Esgotado';
-                } else if (isLow) {
-                    badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
-                    badgeText = 'Baixo';
-                }
-
-                const itemIdStr = typeof item.id === 'string' ? `'${item.id}'` : item.id;
-
+            container.innerHTML = PANTRY_SHELVES.map(shelf => {
+                const items = filteredItems.filter(p => shelfOf(p) === shelf.id)
+                    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+                if (items.length === 0) return '';
+                const allInShelf = appState.pantry.filter(p => shelfOf(p) === shelf.id);
+                const critical = allInShelf.filter(p => p.qty <= 0).length;
+                const low = allInShelf.filter(p => p.qty > 0 && p.qty < p.ideal).length;
+                const collapsed = !!collapsedShelves[shelf.id] && !search;
+                const alert = critical
+                    ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">${critical} esgotado(s)</span>`
+                    : (low ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">${low} abaixo do ideal</span>` : '');
                 return `
-                <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border ${isCritical ? 'border-rose-400 dark:border-rose-500/50' : (isLow ? 'border-amber-300' : 'border-slate-200 dark:border-slate-700')} shadow-sm flex items-center justify-between gap-3 transition-all">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2">
-                            <span class="px-1.5 py-0.5 text-[9px] font-bold rounded ${badgeClass}">${badgeText}</span>
-                        </div>
-                        <h4 class="font-bold text-slate-800 dark:text-white text-xs truncate mt-0.5">${escapeHtml(item.name)}</h4>
-                        <div class="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-                            <span>Ideal: <strong>${item.ideal} ${item.unit}</strong></span>
-                            ${linkedBox ? `<span>• Caixa: ${escapeHtml(linkedBox.name)}</span>` : ''}
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-3 shrink-0">
-                        <div class="text-right">
-                            <span class="text-sm font-extrabold text-slate-800 dark:text-white">${item.qty}</span>
-                            <span class="text-[10px] text-slate-500">${item.unit}</span>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button onclick="updatePantryQty(${itemIdStr}, -1)" title="Diminuir" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 font-bold text-xs flex items-center justify-center transition-all"><i class="fa-solid fa-minus text-[9px]"></i></button>
-                            <button onclick="updatePantryQty(${itemIdStr}, 1)" title="Aumentar" class="w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 font-bold text-xs flex items-center justify-center transition-all"><i class="fa-solid fa-plus text-[9px]"></i></button>
-                        </div>
-                        <div class="flex items-center border-l border-slate-200 dark:border-slate-700 pl-1.5 ml-0.5 gap-0.5">
-                            <button onclick="editPantryItem(${itemIdStr})" title="Editar" class="p-1 text-slate-400 hover:text-slate-600 text-xs rounded"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deletePantryItem(${itemIdStr})" title="Excluir" class="p-1 text-slate-400 hover:text-rose-500 text-xs rounded"><i class="fa-solid fa-trash-can"></i></button>
-                        </div>
-                    </div>
-                </div>
-            `;
+                <section class="bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl p-3">
+                    <button type="button" onclick="toggleShelf('${shelf.id}')" class="w-full flex items-center justify-between gap-2 text-left" aria-expanded="${!collapsed}">
+                        <span class="font-extrabold text-slate-800 dark:text-white text-sm">${shelf.icon} ${shelf.label} <span class="text-[11px] font-semibold text-slate-400">· ${allInShelf.length} ${allInShelf.length === 1 ? 'item' : 'itens'}</span></span>
+                        <span class="flex items-center gap-2 shrink-0">${alert}<i class="fa-solid fa-chevron-${collapsed ? 'down' : 'up'} text-[10px] text-slate-400"></i></span>
+                    </button>
+                    ${collapsed ? '' : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${items.map(pantryItemCard).join('')}</div>`}
+                </section>`;
             }).join('');
         }
 
         function copyShoppingList() {
-            const criticalItems = appState.pantry.filter(p => p.qty < p.ideal);
-            if (criticalItems.length === 0) {
+            const missing = appState.pantry.filter(p => p.qty < p.ideal);
+            if (missing.length === 0) {
                 showAlert('Informação', 'Nenhum item em falta para copiar!', 'info');
                 return;
             }
-
-            let text = "🛒 *Lista de Compras - Despensa*:\n\n";
-            criticalItems.forEach(item => {
-                const missing = item.ideal - item.qty;
-                text += `[ ] ${missing}x ${item.name} (${item.unit})\n`;
+            let text = "🛒 *Lista de Compras - Despensa*:\n";
+            PANTRY_SHELVES.forEach(shelf => {
+                const items = missing.filter(p => shelfOf(p) === shelf.id)
+                    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+                if (items.length === 0) return;
+                text += `\n${shelf.icon} *${shelf.label}*\n`;
+                items.forEach(item => {
+                    text += `[ ] ${item.ideal - item.qty}x ${item.name} (${item.unit})\n`;
+                });
             });
-
             navigator.clipboard.writeText(text).then(() => {
-                showAlert('Sucesso', 'Lista de compras copiada para a área de transferência!', 'success');
+                showAlert('Sucesso', 'Lista de compras copiada, separada por prateleira!', 'success');
             }).catch(() => {
                 showAlert('Erro', 'Erro ao copiar lista.', 'error');
             });
@@ -938,6 +1062,8 @@
             const item = appState.pantry.find(p => p.id == id);
             if (!item) return;
             item.qty = Math.max(0, item.qty + delta);
+            item.updatedAt = new Date().toISOString();
+            if (currentUserEmail) item.updatedBy = currentUserEmail;
             if (supabaseClient) {
                 const queryId = isNaN(id) ? id : Number(id);
                 await supabaseClient.from('despensa_mantimentos').update({ qty: item.qty }).eq('id', queryId);
@@ -1442,6 +1568,9 @@
                 document.getElementById('pantryQtyInput').value = item.qty;
                 document.getElementById('pantryIdealInput').value = item.ideal;
                 document.getElementById('pantryUnitInput').value = item.unit;
+                const categorySelect = document.getElementById('pantryCategoryInput');
+                categorySelect.value = shelfOf(item);
+                categorySelect.dataset.touched = '1';
                 linkedBoxId = item.boxId || '';
             } else {
                 modalTitle.innerText = 'Adicionar Mantimento';
@@ -1449,6 +1578,9 @@
                 document.getElementById('pantryQtyInput').value = '1';
                 document.getElementById('pantryIdealInput').value = '3';
                 document.getElementById('pantryUnitInput').value = 'un';
+                const categorySelect = document.getElementById('pantryCategoryInput');
+                categorySelect.value = 'outros';
+                delete categorySelect.dataset.touched;
                 linkedBoxId = '';
             }
 
@@ -1469,7 +1601,8 @@
 
             if (!name) return;
 
-            const itemData = { name, qty, ideal, unit, box_id: boxId };
+            const category = document.getElementById('pantryCategoryInput').value || suggestCategoryByName(name);
+            const itemData = { name, qty, ideal, unit, box_id: boxId, category };
 
             if (supabaseClient) {
                 if (id) {
@@ -1664,9 +1797,16 @@
                 else if (days <= 3) alerts.push({ icon: 'fa-clock', color: 'text-amber-600', tab: 'dividas', text: `<strong>${escapeHtml(d.name)}</strong> vence em ${days} dia(s) — ${formatBRL(d.amount)}` });
             });
 
-            (appState.pantry || []).forEach(item => {
-                if (item.qty <= 0) alerts.push({ icon: 'fa-basket-shopping', color: 'text-rose-600', tab: 'despensa', text: `<strong>${escapeHtml(item.name)}</strong> acabou na despensa` });
-                else if (item.ideal && item.qty < item.ideal * 0.4) alerts.push({ icon: 'fa-basket-shopping', color: 'text-amber-600', tab: 'despensa', text: `<strong>${escapeHtml(item.name)}</strong> está acabando (${item.qty} ${escapeHtml(item.unit || '')})` });
+            PANTRY_SHELVES.forEach(shelf => {
+                const items = (appState.pantry || []).filter(item => shelfOf(item) === shelf.id && (item.qty <= 0 || (item.ideal && item.qty < item.ideal * 0.4)));
+                if (items.length === 0) return;
+                const critical = items.filter(i => i.qty <= 0).length;
+                alerts.push({
+                    icon: 'fa-basket-shopping',
+                    color: critical ? 'text-rose-600' : 'text-amber-600',
+                    tab: 'despensa',
+                    text: `${shelf.icon} <strong>${shelf.label}</strong>: ${items.map(i => escapeHtml(i.name)).join(', ')} ${critical ? '— tem item esgotado' : 'está acabando'}`
+                });
             });
 
             const pendingOrders = (appState.orders || []).filter(o => o.status === 'pending');
@@ -1729,6 +1869,7 @@
 
         // ===== Login =====
         function updateAuthUI(session) {
+            currentUserEmail = (session && session.user && session.user.email) || null;
             const recursos = (window.APP_CONFIG && window.APP_CONFIG.recursos) || {};
             const loginScreen = document.getElementById('loginScreen');
             const logoutBtn = document.getElementById('logoutBtn');
