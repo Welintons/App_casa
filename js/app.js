@@ -18,9 +18,9 @@
         let isSidebarCollapsed = false;
         let supabaseClient = null;
         let currentPantryFilter = 'all';
-        let currentPantryShelf = 'all';
         let pantrySearch = '';
-        let collapsedShelves = {};
+        // Prateleiras fechadas por padrão: a tela abre limpa, só os títulos.
+        let collapsedShelves = { alimentos: true, limpeza: true, higiene: true, dante: true, cuscuz: true, outros: true };
         let currentUserEmail = null;
 
         const PANTRY_SHELVES = [
@@ -289,6 +289,10 @@
                         p.hidden = !active;
                         p.classList.toggle('active', active);
                     });
+                    // Barra de filtros só na aba Mantimentos; resto do app sem barra inferior.
+                    const pantryBar = document.getElementById('pantryFilterBar');
+                    if (pantryBar) pantryBar.hidden = target !== 'despensa';
+                    document.body.classList.toggle('has-pantry-bar', target === 'despensa');
 
                     if (window.innerWidth < 768) {
                         document.getElementById('sidebar').classList.add('-translate-x-full');
@@ -905,18 +909,14 @@
                 const btn = document.getElementById(`pFilter_${s}`);
                 if (!btn) return;
                 if (s === status) {
-                    btn.className = 'pantry-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-brand-600 text-white shadow-sm shrink-0';
+                    btn.className = 'pantry-seg-btn is-active';
                 } else {
-                    btn.className = 'pantry-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0';
+                    btn.className = 'pantry-seg-btn';
                 }
             });
             renderPantry();
         }
 
-        function setPantryShelf(shelf) {
-            currentPantryShelf = shelf;
-            renderPantry();
-        }
 
         function setPantrySearch(value) {
             pantrySearch = value || '';
@@ -928,58 +928,31 @@
             renderPantry();
         }
 
-        function renderPantryShelfChips() {
-            const wrap = document.getElementById('pantryShelfChips');
-            if (!wrap) return;
-            const chip = (id, label, count) => {
-                const active = currentPantryShelf === id;
-                return `<button onclick="setPantryShelf('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${active ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'}">${label} (${count})</button>`;
-            };
-            wrap.innerHTML = chip('all', 'Todas as prateleiras', appState.pantry.length) +
-                PANTRY_SHELVES.map(s => chip(s.id, `${s.icon} ${s.label}`, appState.pantry.filter(p => shelfOf(p) === s.id).length)).join('');
-        }
 
         function pantryItemCard(item) {
             const isCritical = item.qty <= 0;
             const isLow = item.qty > 0 && item.qty < item.ideal;
-            const linkedBox = appState.boxes.find(b => b.id == item.boxId);
-            let badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
-            let badgeText = 'Estoque OK';
-            if (isCritical) {
-                badgeClass = 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300';
-                badgeText = 'Esgotado';
-            } else if (isLow) {
-                badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
-                badgeText = 'Baixo';
-            }
+            const status = isCritical ? 'critical' : (isLow ? 'low' : 'ok');
+            const statusLabel = isCritical ? 'Esgotado' : (isLow ? 'Baixo' : 'OK');
             const itemIdStr = typeof item.id === 'string' ? `'${item.id}'` : item.id;
             const updated = formatPantryUpdated(item);
+            const meta = [];
+            if (updated) meta.push(escapeHtml(updated));
             return `
-            <div class="bg-white dark:bg-slate-800 p-3.5 rounded-xl border ${isCritical ? 'border-rose-400 dark:border-rose-500/50' : (isLow ? 'border-amber-300' : 'border-slate-200 dark:border-slate-700')} shadow-sm flex items-center justify-between gap-3 transition-all">
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
-                        <span class="px-1.5 py-0.5 text-[9px] font-bold rounded ${badgeClass}">${badgeText}</span>
-                    </div>
-                    <h4 class="font-bold text-slate-800 dark:text-white text-xs truncate mt-0.5">${escapeHtml(item.name)}</h4>
-                    <div class="flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400 mt-0.5">
-                        <span>Ideal: <strong>${item.ideal} ${escapeHtml(item.unit || '')}</strong></span>
-                        ${linkedBox ? `<span>• Caixa: ${escapeHtml(linkedBox.name)}</span>` : ''}
-                    </div>
-                    ${updated ? `<p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(updated)}</p>` : ''}
+            <div class="pantry-row is-${status}">
+                <span class="pantry-dot" title="${statusLabel}" aria-label="${statusLabel}"></span>
+                <div class="pantry-row-main">
+                    <span class="pantry-row-name">${escapeHtml(item.name)}</span>
+                    <span class="pantry-row-meta">${meta.join(' · ')}</span>
                 </div>
-                <div class="flex items-center gap-3 shrink-0">
-                    <div class="text-right">
-                        <span class="text-sm font-extrabold text-slate-800 dark:text-white">${item.qty}</span>
-                        <span class="text-[10px] text-slate-500">${escapeHtml(item.unit || '')}</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <button onclick="updatePantryQty(${itemIdStr}, -1)" title="Diminuir" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 font-bold text-xs flex items-center justify-center transition-all"><i class="fa-solid fa-minus text-[9px]"></i></button>
-                        <button onclick="updatePantryQty(${itemIdStr}, 1)" title="Aumentar" class="w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 font-bold text-xs flex items-center justify-center transition-all"><i class="fa-solid fa-plus text-[9px]"></i></button>
-                    </div>
-                    <div class="flex items-center border-l border-slate-200 dark:border-slate-700 pl-1.5 ml-0.5 gap-0.5">
-                        <button onclick="editPantryItem(${itemIdStr})" title="Editar" class="p-1 text-slate-400 hover:text-slate-600 text-xs rounded"><i class="fa-solid fa-pen"></i></button>
-                        <button onclick="deletePantryItem(${itemIdStr})" title="Excluir" class="p-1 text-slate-400 hover:text-rose-500 text-xs rounded"><i class="fa-solid fa-trash-can"></i></button>
-                    </div>
+                <div class="pantry-stepper" aria-label="Quantidade">
+                    <button onclick="updatePantryQty(${itemIdStr}, -1)" title="Diminuir" aria-label="Diminuir"><i class="fa-solid fa-minus"></i></button>
+                    <span class="pantry-qty">${item.qty}<small>/${item.ideal} ${escapeHtml(item.unit || '')}</small></span>
+                    <button onclick="updatePantryQty(${itemIdStr}, 1)" title="Aumentar" aria-label="Aumentar"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <div class="pantry-row-tools">
+                    <button onclick="editPantryItem(${itemIdStr})" title="Editar" aria-label="Editar"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="deletePantryItem(${itemIdStr})" title="Excluir" aria-label="Excluir"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
             </div>`;
         }
@@ -987,7 +960,6 @@
         function renderPantry() {
             const container = document.getElementById('pantryContainer');
             if (!container) return;
-            renderPantryShelfChips();
 
             document.getElementById('countAll').innerText = appState.pantry.length;
             document.getElementById('countOk').innerText = appState.pantry.filter(p => p.qty >= p.ideal).length;
@@ -996,7 +968,6 @@
 
             const search = normalizeText(pantrySearch).trim();
             let filteredItems = appState.pantry.filter(item => {
-                if (currentPantryShelf !== 'all' && shelfOf(item) !== currentPantryShelf) return false;
                 if (currentPantryFilter === 'ok' && !(item.qty >= item.ideal)) return false;
                 if (currentPantryFilter === 'low' && !(item.qty > 0 && item.qty < item.ideal)) return false;
                 if (currentPantryFilter === 'critical' && !(item.qty <= 0)) return false;
@@ -1006,9 +977,9 @@
 
             if (filteredItems.length === 0) {
                 container.innerHTML = `
-                    <div class="text-center py-8 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-box-open text-3xl text-slate-300 dark:text-slate-600 mb-1"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhum item nesta prateleira com esse filtro</p>
+                    <div class="pantry-empty">
+                        <i class="fa-solid fa-box-open"></i>
+                        <p>Nenhum item com esse filtro</p>
                     </div>`;
                 return;
             }
@@ -1020,17 +991,18 @@
                 const allInShelf = appState.pantry.filter(p => shelfOf(p) === shelf.id);
                 const critical = allInShelf.filter(p => p.qty <= 0).length;
                 const low = allInShelf.filter(p => p.qty > 0 && p.qty < p.ideal).length;
-                const collapsed = !!collapsedShelves[shelf.id] && !search;
+                // Busca ou filtro de status abre as prateleiras pra mostrar o resultado.
+                const collapsed = !!collapsedShelves[shelf.id] && !search && currentPantryFilter === 'all';
                 const alert = critical
-                    ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">${critical} esgotado(s)</span>`
-                    : (low ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">${low} abaixo do ideal</span>` : '');
+                    ? `<span class="pantry-shelf-alert is-critical">${critical} esgotado${critical > 1 ? 's' : ''}</span>`
+                    : (low ? `<span class="pantry-shelf-alert is-low">${low} baixo${low > 1 ? 's' : ''}</span>` : '');
                 return `
-                <section class="bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl p-3">
-                    <button type="button" onclick="toggleShelf('${shelf.id}')" class="w-full flex items-center justify-between gap-2 text-left" aria-expanded="${!collapsed}">
-                        <span class="font-extrabold text-slate-800 dark:text-white text-sm">${shelf.icon} ${shelf.label} <span class="text-[11px] font-semibold text-slate-400">· ${allInShelf.length} ${allInShelf.length === 1 ? 'item' : 'itens'}</span></span>
-                        <span class="flex items-center gap-2 shrink-0">${alert}<i class="fa-solid fa-chevron-${collapsed ? 'down' : 'up'} text-[10px] text-slate-400"></i></span>
+                <section class="pantry-shelf">
+                    <button type="button" onclick="toggleShelf('${shelf.id}')" class="pantry-shelf-head" aria-expanded="${!collapsed}">
+                        <span class="pantry-shelf-title">${shelf.icon} ${shelf.label}<small>${allInShelf.length} ${allInShelf.length === 1 ? 'item' : 'itens'}</small></span>
+                        <span class="pantry-shelf-side">${alert}<i class="fa-solid fa-chevron-${collapsed ? 'down' : 'up'}"></i></span>
                     </button>
-                    ${collapsed ? '' : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${items.map(pantryItemCard).join('')}</div>`}
+                    ${collapsed ? '' : `<div class="pantry-rows">${items.map(pantryItemCard).join('')}</div>`}
                 </section>`;
             }).join('');
         }
