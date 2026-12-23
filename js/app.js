@@ -447,10 +447,10 @@
                     supabaseClient.from('historico_movimentacoes').select('*').order('timestamp', { ascending: false }),
                     supabaseClient.from('usuarios_casa_nomes').select('id,nome,apelido'),
                     currentUserId
-                        ? supabaseClient.from('usuarios_casa').select('mostrar_frase,mostrar_pedidos_dividas').eq('id', currentUserId).maybeSingle()
+                        ? supabaseClient.from('usuarios_casa').select('mostrar_frase,mostrar_pedidos_dividas,mostrar_clementina').eq('id', currentUserId).maybeSingle()
                         : Promise.resolve({ data: null, error: null })
                 ]);
-                if (!prefRes.error && prefRes.data) { setShowPhrase(prefRes.data.mostrar_frase); setShowOrdersDebts(prefRes.data.mostrar_pedidos_dividas); }
+                if (!prefRes.error && prefRes.data) { setShowPhrase(prefRes.data.mostrar_frase); setShowOrdersDebts(prefRes.data.mostrar_pedidos_dividas); if (typeof setShowClementina === 'function') setShowClementina(prefRes.data.mostrar_clementina); }
                 if (!usersRes.error) {
                     houseUsersById = {};
                     (usersRes.data || []).forEach(u => { houseUsersById[u.id] = u.apelido || u.nome; });
@@ -480,6 +480,7 @@
                     id: h.id, boxName: h.box_name, type: h.type, amount: parseFloat(h.amount), description: h.description, timestamp: h.timestamp, comprovante: h.comprovante_url || null, autor: h.autor || null, autorId: h.autor_id || null
                 }));
 
+                if (typeof loadClementinaData === 'function') await loadClementinaData();
                 renderApp();
             } catch(err) {
                 console.error(err);
@@ -552,6 +553,7 @@
 
         function switchTab(tabName) {
             if ((tabName === 'pedidos' || tabName === 'dividas') && currentUserShowOrdersDebts !== true) tabName = 'visao';
+            if (tabName === 'clementina' && (typeof currentUserShowClementina === 'undefined' || currentUserShowClementina !== true)) tabName = 'visao';
             const btn = document.querySelector(`[data-tab="${tabName}"]`);
             if (btn) btn.click();
         }
@@ -596,6 +598,7 @@
             updatePigPrivacy();
             renderSummary();
             renderBoxes();
+            if (typeof renderClementina === 'function') renderClementina();
         }
 
         function setupIconPicker() {
@@ -628,6 +631,7 @@
             renderDebts();
             renderHistory();
             renderReports();
+            if (typeof renderClementina === 'function') renderClementina();
             renderAlerts();
             updateChart();
         }
@@ -806,6 +810,9 @@
                             <i class="fa-solid fa-minus"></i> Gasto
                         </button>
                     </div>
+                    ${normalizeText(box.name) === 'clementina' && typeof currentUserShowClementina !== 'undefined' && currentUserShowClementina === true
+                        ? `<button onclick="switchTab('clementina')" class="w-full mt-2 py-2.5 rounded-2xl bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 dark:hover:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5"><i class="fa-solid fa-motorcycle"></i> Abrir módulo da Clementina</button>`
+                        : ''}
                 </article>
             `;
             }).join('');
@@ -2432,6 +2439,7 @@
                 });
             });
 
+            if (typeof clemAlertsData === 'function') alerts.push(...clemAlertsData());
             const pendingOrders = (appState.orders || []).filter(o => o.status === 'pending');
             if (pendingOrders.length > 0 && currentUserShowOrdersDebts === true) {
                 alerts.push({ icon: 'fa-cart-shopping', color: 'text-amber-600', tab: 'pedidos', text: `${pendingOrders.length} pedido(s) pendente(s) na lista` });
@@ -2463,7 +2471,8 @@
                 despensa: appState.pantry,
                 pedidos: appState.orders,
                 dividas: appState.debts,
-                historico: appState.history
+                historico: appState.history,
+                clementina: (typeof currentUserShowClementina !== 'undefined' && currentUserShowClementina === true && typeof clementinaState !== 'undefined') ? clementinaState : null
             };
             downloadFile(`app-da-casa-backup-${dayjs().format('YYYY-MM-DD')}.json`, JSON.stringify(backup, null, 2), 'application/json');
             showAlert('Backup pronto', 'Arquivo completo baixado. Guarde ele num lugar seguro.', 'success');
@@ -2496,6 +2505,7 @@
             currentUserId = (session && session.user && session.user.id) || null;
             currentUserShowPhrase = null;
             currentUserShowOrdersDebts = null;
+            if (typeof setShowClementina === 'function') setShowClementina(false);
             if (currentUserId) {
                 try {
                     const cached = localStorage.getItem('casa_mostrar_frase_' + currentUserId);

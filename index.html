@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=42"></script>
+    <script src="js/tailwind-config.js?v=43"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=42">
+    <link rel="stylesheet" href="css/app.css?v=43">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -66,6 +66,9 @@
             </button>
             <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all" data-tab="caixas" aria-selected="false">
                 <i class="fa-solid fa-boxes-stacked text-base w-5 text-center shrink-0"></i><span class="sidebar-label truncate">Caixas Financeiras</span>
+            </button>
+            <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all hidden" data-tab="clementina" aria-selected="false" hidden>
+                <i class="fa-solid fa-motorcycle text-base w-5 text-center shrink-0 text-orange-500"></i><span class="sidebar-label truncate">Clementina</span>
             </button>
             <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all" data-tab="despensa" aria-selected="false">
                 <i class="fa-solid fa-basket-shopping text-base w-5 text-center shrink-0"></i><span class="sidebar-label truncate">Despensa & Mantimentos</span>
@@ -199,6 +202,154 @@
                         </div>
                     </div>
                     <div id="boxesContainer" class="space-y-2.5"></div>
+                </section>
+
+
+                <!-- PANE: CLEMENTINA (só Wellington; RLS no banco) -->
+                <section class="finance-pane clementina-pane" data-pane="clementina" aria-label="Módulo da Clementina" hidden>
+                    <div class="clem-hero">
+                        <div class="clem-hero-main">
+                            <p class="clem-kicker">🏍️ Honda CG 125 Fan KS · 2012</p>
+                            <h2>Clementina</h2>
+                            <p>Gasolina, manutenção, limpeza e vistoria — ligado direto na caixinha.</p>
+                        </div>
+                        <div class="clem-hero-balance">
+                            <span>Caixinha</span>
+                            <strong id="clemBalance">R$ 0,00</strong>
+                            <button type="button" onclick="openClemDepositModal()">+ Depositar</button>
+                        </div>
+                    </div>
+
+                    <div id="clemAlerts"></div>
+                    <div id="clemKpis" class="clem-kpis"></div>
+
+                    <div class="clem-grid">
+                        <article class="clem-card clem-price-card">
+                            <div class="clem-card-head">
+                                <div>
+                                    <h3>⛽ Preço do litro na cidade</h3>
+                                    <p>Cadastrado antes, fora do formulário de abastecimento.</p>
+                                </div>
+                                <strong id="clemFuelPriceLabel">não cadastrado</strong>
+                            </div>
+                            <form onsubmit="saveClemFuelPrice(event)" class="clem-inline-form">
+                                <label>Preço por litro (R$)
+                                    <input id="clemFuelPriceInput" type="number" step="0.001" min="0.001" inputmode="decimal" placeholder="Ex: 6,199">
+                                </label>
+                                <button type="submit">Salvar preço</button>
+                            </form>
+                            <p class="clem-note">No abastecimento você só bota o valor total; o app calcula os litros por este preço.</p>
+                        </article>
+
+                        <article class="clem-card">
+                            <div class="clem-card-head">
+                                <div>
+                                    <h3>🧭 Base da Clementina</h3>
+                                    <p>Km e consumo alimentam as previsões.</p>
+                                </div>
+                            </div>
+                            <form onsubmit="saveClemConfig(event)" class="clem-form-grid">
+                                <label>Km atual
+                                    <input id="clemKmInput" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Cadastre quando olhar">
+                                </label>
+                                <label>Consumo do manual (km/L)
+                                    <input id="clemManualConsumptionInput" type="number" step="0.1" min="0.1" max="120" inputmode="decimal" value="40">
+                                </label>
+                                <label>Tanque (L, opcional)
+                                    <input id="clemTankInput" type="number" step="0.1" min="0.1" inputmode="decimal" placeholder="Opcional">
+                                </label>
+                                <label>Limpeza a cada (dias)
+                                    <input id="clemCleaningIntervalInput" type="number" step="1" min="1" max="365" value="15">
+                                </label>
+                                <label>Próxima troca de óleo (km)
+                                    <input id="clemOilKmInput" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Opcional">
+                                </label>
+                                <label>Próxima troca de óleo (data)
+                                    <input id="clemOilDateInput" type="date">
+                                </label>
+                                <button type="submit" class="clem-primary">Salvar base</button>
+                            </form>
+                        </article>
+                    </div>
+
+                    <article class="clem-card">
+                        <div class="clem-card-head">
+                            <div>
+                                <h3>🔮 Previsão de gasolina</h3>
+                                <p id="clemForecastSub">Registre abastecimentos pra ela aprender seu ritmo.</p>
+                            </div>
+                            <button type="button" class="clem-primary" onclick="openClemFuelModal()">+ Abastecer</button>
+                        </div>
+                        <div id="clemForecast" class="clem-forecast"></div>
+                        <div id="clemFuelList" class="clem-list"></div>
+                    </article>
+
+                    <div class="clem-grid">
+                        <article class="clem-card">
+                            <div class="clem-card-head">
+                                <div>
+                                    <h3>🔧 Manutenções</h3>
+                                    <p>Sai da caixinha com descrição.</p>
+                                </div>
+                                <button type="button" class="clem-primary" onclick="openClemMaintenanceModal()">+ Nova</button>
+                            </div>
+                            <div id="clemMaintenanceList" class="clem-list"></div>
+                        </article>
+
+                        <article class="clem-card">
+                            <div class="clem-card-head">
+                                <div>
+                                    <h3>🧾 Problemas a corrigir</h3>
+                                    <p>Checklist: resolveu, vira histórico.</p>
+                                </div>
+                            </div>
+                            <form onsubmit="saveClemProblem(event)" class="clem-problem-form">
+                                <input id="clemProblemTitle" required minlength="3" placeholder="Ex: trocar lâmpada do farol">
+                                <input id="clemProblemDetails" placeholder="Detalhe opcional">
+                                <button type="submit" class="clem-primary">Adicionar</button>
+                            </form>
+                            <div id="clemProblemList" class="clem-list"></div>
+                        </article>
+                    </div>
+
+                    <div class="clem-grid">
+                        <article class="clem-card">
+                            <div class="clem-card-head">
+                                <div>
+                                    <h3>🧽 Limpeza</h3>
+                                    <p id="clemCleaningSub">Última e próxima limpeza.</p>
+                                </div>
+                            </div>
+                            <form onsubmit="saveClemCleaning(event)">
+                                <div class="clem-form-grid">
+                                    <label>Data<input id="clemCleaningDate" type="date" required></label>
+                                    <label>Observações<input id="clemCleaningNotes" placeholder="Opcional"></label>
+                                </div>
+                                <div id="clemCleaningChecklist" class="clem-checklist"></div>
+                                <button type="submit" class="clem-primary clem-wide">Registrar limpeza</button>
+                            </form>
+                            <div id="clemCleaningList" class="clem-list"></div>
+                        </article>
+
+                        <article class="clem-card">
+                            <div class="clem-card-head">
+                                <div>
+                                    <h3>🔎 Vistoria minha</h3>
+                                    <p>Completa, com elétrica. Motor fora.</p>
+                                </div>
+                            </div>
+                            <form onsubmit="saveClemInspection(event)">
+                                <div class="clem-form-grid">
+                                    <label>Data<input id="clemInspectionDate" type="date" required></label>
+                                    <label>Km<input id="clemInspectionKm" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Opcional"></label>
+                                    <label class="clem-span-2">Observações<input id="clemInspectionNotes" placeholder="O que achou, o que ajustar..."></label>
+                                </div>
+                                <div id="clemInspectionChecklist" class="clem-checklist"></div>
+                                <button type="submit" class="clem-primary clem-wide">Registrar vistoria</button>
+                            </form>
+                            <div id="clemInspectionList" class="clem-list"></div>
+                        </article>
+                    </div>
                 </section>
 
                 <!-- PANE 3: DESPENSA & MANTIMENTOS -->
@@ -700,6 +851,98 @@
         </div>
     </div>
 
+
+    <!-- Modais: Clementina -->
+    <div id="clemDepositModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 dark:text-white text-base">🏍️ Depositar na Clementina</h3>
+                <button onclick="closeClemModal('clemDepositModal')" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitClemDeposit(event)" class="p-5 space-y-4">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Valor (R$)
+                    <input id="clemDepositAmount" type="number" step="0.01" min="0.01" required inputmode="decimal" placeholder="0,00" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm font-bold">
+                </label>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Descrição
+                    <input id="clemDepositDesc" placeholder="Ex: guardar pra gasolina" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                </label>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeClemModal('clemDepositModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs">Cancelar</button>
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Depositar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="clemFuelModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold text-slate-800 dark:text-white text-base">⛽ Abastecer a Clementina</h3>
+                    <p id="clemFuelPriceHint" class="text-xs text-slate-500">Preço do litro cadastrado antes.</p>
+                </div>
+                <button onclick="closeClemModal('clemFuelModal')" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitClemFuel(event)" class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Data
+                        <input id="clemFuelDate" type="date" required class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Km (opcional)
+                        <input id="clemFuelKm" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Painel" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                    </label>
+                </div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Valor total (R$)
+                    <input id="clemFuelAmount" type="number" step="0.01" min="0.01" required inputmode="decimal" placeholder="0,00" oninput="updateClemFuelPreview()" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm font-bold">
+                </label>
+                <div id="clemFuelPreview" class="clem-preview" aria-live="polite">Digite o valor pra ver os litros.</div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Descrição
+                    <input id="clemFuelDesc" placeholder="Abastecimento da Clementina" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                </label>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeClemModal('clemFuelModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs">Cancelar</button>
+                    <button type="submit" id="clemFuelSubmit" class="w-1/2 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="clemMaintenanceModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 dark:text-white text-base">🔧 Manutenção da Clementina</h3>
+                <button onclick="closeClemModal('clemMaintenanceModal')" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitClemMaintenance(event)" class="p-5 space-y-4">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">O que foi feito? <span class="text-rose-500">(obrigatório)</span>
+                    <input id="clemMaintenanceDesc" required minlength="3" placeholder="Ex: troca de óleo, corrente, lâmpada..." class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Data
+                        <input id="clemMaintenanceDate" type="date" required class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Valor (R$)
+                        <input id="clemMaintenanceAmount" type="number" step="0.01" min="0.01" required inputmode="decimal" placeholder="0,00" oninput="updateClemMaintenancePreview()" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm font-bold">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Km
+                        <input id="clemMaintenanceKm" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Opcional" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Próxima em (km)
+                        <input id="clemMaintenanceNextKm" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Opcional" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 col-span-2">Próxima em (data)
+                        <input id="clemMaintenanceNextDate" type="date" class="mt-1 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white text-sm">
+                    </label>
+                </div>
+                <div id="clemMaintenancePreview" class="clem-preview" aria-live="polite"></div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeClemModal('clemMaintenanceModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs">Cancelar</button>
+                    <button type="submit" id="clemMaintenanceSubmit" class="w-1/2 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Botão flutuante do aporte: só na Visão Geral -->
     <button id="aporteFab" type="button" onclick="openAporteModal()" class="aporte-fab" aria-label="Novo aporte">
         <i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Aporte</span>
@@ -876,10 +1119,11 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=42"></script>
-    <script src="js/cat.js?v=42"></script>
-    <script src="js/pig.js?v=42"></script>
-    <script src="js/app.js?v=42"></script>
-    <script src="js/pwa.js?v=42"></script>
+    <script src="js/config.js?v=43"></script>
+    <script src="js/cat.js?v=43"></script>
+    <script src="js/pig.js?v=43"></script>
+    <script src="js/app.js?v=43"></script>
+    <script src="js/clementina.js?v=43"></script>
+    <script src="js/pwa.js?v=43"></script>
 </body>
 </html>
