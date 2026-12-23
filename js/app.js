@@ -1053,11 +1053,18 @@
             appState.boxes.forEach(b => allocations[b.id] = 0);
             let overflowOccurred = false;
 
-            // Quem recebe os quebrados: a Reserva, se estiver marcada; senão
-            // a marcada de menor porcentagem (empate: a primeira da lista).
-            const fractionBox = selectedBoxes.find(b => b.isReserve)
-                || selectedBoxes.find(b => /^reserva$/i.test((b.name || '').trim()))
-                || [...selectedBoxes].sort((a, b) => (parseFloat(a.pct) || 0) - (parseFloat(b.pct) || 0))[0];
+            // Quebrados sempre vão para a Reserva (regra do Wellington),
+            // mesmo se ela estiver desmarcada: desmarcada, ela recebe só
+            // os quebrados e não entra na divisão principal. Sem caixa de
+            // reserva, os quebrados vão para a marcada de menor %.
+            const reserveBox = appState.boxes.find(b => b.isReserve)
+                || appState.boxes.find(b => /^reserva$/i.test((b.name || '').trim()))
+                || null;
+            const smallestSelected = [...selectedBoxes].sort((a, b) => (parseFloat(a.pct) || 0) - (parseFloat(b.pct) || 0))[0];
+            const fractionBox = reserveBox || smallestSelected;
+            // Excedente de teto (todas as marcadas cheias) fica entre as
+            // marcadas; não é quebrado, então não vai pra desmarcada.
+            const overflowBox = selectedBoxes.find(b => b === reserveBox) || smallestSelected;
 
             let maxIterations = 50;
             while (remainingDeposit > 0.001 && maxIterations > 0) {
@@ -1072,7 +1079,7 @@
                     // Todas as marcadas encheram a meta: o excedente fica
                     // entre as marcadas (nunca vai pra desmarcada) e cai em
                     // quem recebe os quebrados.
-                    allocations[fractionBox.id] += remainingDeposit;
+                    allocations[overflowBox.id] += remainingDeposit;
                     remainingDeposit = 0;
                     overflowOccurred = true;
                     break;
@@ -1110,16 +1117,21 @@
             }
 
             // Nada de dinheiro quebrado: cada marcada recebe reais inteiros
-            // e a soma de todos os quebrados vai para a fractionBox.
+            // e a soma de todos os quebrados vai para a Reserva.
             const totalCents = Math.round(totalDeposit * 100);
             let allocatedCents = 0;
             selectedBoxes.forEach(box => {
-                if (box === fractionBox) return;
+                if (!reserveBox && box === fractionBox) return;
                 const whole = Math.floor((allocations[box.id] || 0) + 1e-9);
                 allocations[box.id] = whole;
                 allocatedCents += whole * 100;
             });
-            allocations[fractionBox.id] = Math.max(0, totalCents - allocatedCents) / 100;
+            const fractions = Math.max(0, totalCents - allocatedCents) / 100;
+            if (reserveBox && selectedBoxes.includes(reserveBox)) {
+                allocations[reserveBox.id] += fractions;
+            } else {
+                allocations[fractionBox.id] = fractions;
+            }
 
             return { allocations, overflowOccurred, fractionBox };
         }
@@ -1160,15 +1172,15 @@
                 const fillsTarget = inAporte && !box.isReserve && box.target > 0 && (box.balance || 0) < box.target && newBalance >= box.target - 0.001;
                 const targetText = box.target > 0 ? ` de ${formatBRL(box.target)}` : '';
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${inAporte && rec > 0 ? '' : 'opacity-50'}">
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec > 0 ? '' : 'opacity-50'}">
                         <div class="flex items-center gap-3">
                             <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background-color: ${box.color}"><i class="fa-solid ${box.icon}"></i></div>
                             <div>
                                 <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
-                                <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : 'fora deste aporte'}</span>
+                                <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : (rec > 0 ? 'só os quebrados' : 'fora deste aporte')}</span>
                             </div>
                         </div>
-                        <span class="font-extrabold text-xs ${inAporte && rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
+                        <span class="font-extrabold text-xs ${rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
                     </div>
                 `;
             }).join('');
@@ -1217,7 +1229,7 @@
                 `<div class="font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-bolt"></i> Transbordamento ativado!</div><p>Excedente redistribuído entre as caixinhas marcadas; quebrados para ${escapeHtml(fractionBox ? fractionBox.name : 'a Reserva')}.</p>` :
                 `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> Distribuição completa</div><p>Valores em reais inteiros; os quebrados foram para ${escapeHtml(fractionBox ? fractionBox.name : 'a Reserva')}.</p>`;
 
-            document.getElementById('spilloverBreakdownList').innerHTML = appState.boxes.filter(box => selected.has(String(box.id))).map(box => {
+            document.getElementById('spilloverBreakdownList').innerHTML = appState.boxes.filter(box => selected.has(String(box.id)) || (allocations[box.id] || 0) > 0).map(box => {
                 const rec = allocations[box.id] || 0;
                 return `
                     <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
