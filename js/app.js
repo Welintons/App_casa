@@ -60,6 +60,10 @@
         // Wellington vê, Mila não. null = ainda não confirmado, frase fica oculta
         // pra não piscar na tela de quem não quer ver.
         let currentUserShowPhrase = null;
+        // Pedidos & Urgências e Dívidas Pendentes são só do Wellington
+        // (usuarios_casa.mostrar_pedidos_dividas): Mila não vê abas, badge
+        // nem avisos. null = não confirmado, fica oculto pra não piscar.
+        let currentUserShowOrdersDebts = null;
         let houseUsersById = {};
         // Animação das caixinhas: saldo anterior de cada caixa, pra barrinha
         // encher e o número contar do valor velho pro novo (na abertura, do zero).
@@ -149,6 +153,26 @@
             }
             applyLunaPhraseVisibility();
             if (currentUserShowPhrase) loadLunaPhrase();
+        }
+        function applyOrdersDebtsVisibility() {
+            const show = currentUserShowOrdersDebts === true;
+            document.querySelectorAll('[data-tab="pedidos"], [data-tab="dividas"]').forEach(el => { el.hidden = !show; });
+            if (!show) {
+                document.querySelectorAll('[data-pane="pedidos"], [data-pane="dividas"]').forEach(el => { el.hidden = true; el.classList.remove('active'); });
+                const active = document.querySelector('.finance-tab.is-active');
+                if (active && (active.dataset.tab === 'pedidos' || active.dataset.tab === 'dividas')) switchTab('visao');
+                const badge = document.getElementById('sidebarBadgePedidos');
+                if (badge) badge.classList.add('hidden');
+            }
+            try { renderAlerts(); } catch (e) {}
+        }
+        function setShowOrdersDebts(value) {
+            currentUserShowOrdersDebts = value === true;
+            if (currentUserId) {
+                try { localStorage.setItem('casa_mostrar_pedidos_dividas_' + currentUserId, currentUserShowOrdersDebts ? '1' : '0'); } catch (e) {}
+            }
+            applyOrdersDebtsVisibility();
+            if (currentUserShowOrdersDebts) { try { renderOrders(); } catch (e) {} }
         }
         function lunaPhraseSlot(now = new Date()) {
             const hour = now.getHours();
@@ -422,10 +446,10 @@
                     supabaseClient.from('historico_movimentacoes').select('*').order('timestamp', { ascending: false }),
                     supabaseClient.from('usuarios_casa_nomes').select('id,nome,apelido'),
                     currentUserId
-                        ? supabaseClient.from('usuarios_casa').select('mostrar_frase').eq('id', currentUserId).maybeSingle()
+                        ? supabaseClient.from('usuarios_casa').select('mostrar_frase,mostrar_pedidos_dividas').eq('id', currentUserId).maybeSingle()
                         : Promise.resolve({ data: null, error: null })
                 ]);
-                if (!prefRes.error && prefRes.data) setShowPhrase(prefRes.data.mostrar_frase);
+                if (!prefRes.error && prefRes.data) { setShowPhrase(prefRes.data.mostrar_frase); setShowOrdersDebts(prefRes.data.mostrar_pedidos_dividas); }
                 if (!usersRes.error) {
                     houseUsersById = {};
                     (usersRes.data || []).forEach(u => { houseUsersById[u.id] = u.apelido || u.nome; });
@@ -526,6 +550,7 @@
         }
 
         function switchTab(tabName) {
+            if ((tabName === 'pedidos' || tabName === 'dividas') && currentUserShowOrdersDebts !== true) tabName = 'visao';
             const btn = document.querySelector(`[data-tab="${tabName}"]`);
             if (btn) btn.click();
         }
@@ -811,7 +836,7 @@
             document.getElementById('countAllOrders').innerText = totalCount;
 
             const badge = document.getElementById('sidebarBadgePedidos');
-            if (pendingCount > 0) {
+            if (pendingCount > 0 && currentUserShowOrdersDebts === true) {
                 badge.innerText = pendingCount;
                 badge.classList.remove('hidden');
             } else {
@@ -859,6 +884,7 @@
         }
 
         function openOrderModal() {
+            if (currentUserShowOrdersDebts !== true) return;
             document.getElementById('orderIdInput').value = '';
             document.getElementById('orderItemNameInput').value = '';
             document.getElementById('orderQtyInput').value = '1 un';
@@ -1054,6 +1080,7 @@
         }
 
         function openDebtModal(id = null) {
+            if (currentUserShowOrdersDebts !== true) return;
             document.getElementById('debtIdInput').value = id || '';
             const modalTitle = document.getElementById('debtModalTitle');
             if (id) {
@@ -2370,7 +2397,7 @@
             const alerts = [];
             const today = dayjs().startOf('day');
 
-            (appState.debts || []).filter(d => !d.paid && d.dueDate).forEach(d => {
+            if (currentUserShowOrdersDebts === true) (appState.debts || []).filter(d => !d.paid && d.dueDate).forEach(d => {
                 const due = dayjs(d.dueDate).startOf('day');
                 const days = due.diff(today, 'day');
                 if (days < 0) alerts.push({ icon: 'fa-triangle-exclamation', color: 'text-rose-600', tab: 'dividas', text: `<strong>${escapeHtml(d.name)}</strong> venceu há ${Math.abs(days)} dia(s) — ${formatBRL(d.amount)}` });
@@ -2391,7 +2418,7 @@
             });
 
             const pendingOrders = (appState.orders || []).filter(o => o.status === 'pending');
-            if (pendingOrders.length > 0) {
+            if (pendingOrders.length > 0 && currentUserShowOrdersDebts === true) {
                 alerts.push({ icon: 'fa-cart-shopping', color: 'text-amber-600', tab: 'pedidos', text: `${pendingOrders.length} pedido(s) pendente(s) na lista` });
             }
 
@@ -2453,12 +2480,16 @@
             currentUserEmail = (session && session.user && session.user.email) || null;
             currentUserId = (session && session.user && session.user.id) || null;
             currentUserShowPhrase = null;
+            currentUserShowOrdersDebts = null;
             if (currentUserId) {
                 try {
                     const cached = localStorage.getItem('casa_mostrar_frase_' + currentUserId);
                     if (cached !== null) currentUserShowPhrase = cached === '1';
+                    const cachedOD = localStorage.getItem('casa_mostrar_pedidos_dividas_' + currentUserId);
+                    if (cachedOD !== null) currentUserShowOrdersDebts = cachedOD === '1';
                 } catch (e) {}
             }
+            applyOrdersDebtsVisibility();
             renderGreeting();
             const recursos = (window.APP_CONFIG && window.APP_CONFIG.recursos) || {};
             const loginScreen = document.getElementById('loginScreen');
