@@ -16,7 +16,8 @@
             { icon: 'fa-baby', color: '#38bdf8' },
             { icon: 'fa-tv', color: '#6366f1' },
             { icon: 'fa-champagne-glasses', color: '#ec4899' },
-            { icon: 'fa-vault', color: '#b45309' }
+            { icon: 'fa-vault', color: '#b45309' },
+            { icon: 'fa-motorcycle', color: '#ea580c' }
         ];
 
         // Ícones próprios das caixinhas da casa (SVG desenhado, estilo fofo e limpo).
@@ -37,7 +38,7 @@
         function boxIconHtml(box, sizeClass) {
             const art = boxArt(box);
             const color = art ? art.color : (box.color || '#16a34a');
-            const bg = art ? art.bg : 'rgba(22,163,74,.12)';
+            const bg = art ? art.bg : ((box.color || '#16a34a') + '22');
             const inner = art
                 ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art.svg}</svg>`
                 : `<i class="fa-solid ${box.icon || 'fa-piggy-bank'}"></i>`;
@@ -762,7 +763,9 @@
                             <div class="min-w-0">
                                 <h3 class="font-extrabold text-slate-800 dark:text-white text-base truncate">${escapeHtml(box.name)}</h3>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">${box.pct}% do aporte</span>
+                                    ${boxForaAporte(box)
+                                    ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300">🏍️ Fora do aporte · manual</span>`
+                                    : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">${box.pct}% do aporte</span>`}
                                     ${box.isReserve ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">⭐ Reserva</span>` : ''}
                                     ${isFull ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">🎉 Meta atingida</span>` : ''}
                                 </div>
@@ -797,7 +800,7 @@
 
                     <div class="grid grid-cols-2 gap-2 mt-4">
                         <button onclick="openTxModal(${boxIdStr}, 'deposit')" class="py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-plus"></i> Aporte
+                            <i class="fa-solid fa-plus"></i> ${boxForaAporte(box) ? 'Depositar' : 'Aporte'}
                         </button>
                         <button onclick="openTxModal(${boxIdStr}, 'withdraw')" class="py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-minus"></i> Gasto
@@ -1626,7 +1629,16 @@
         // conjunto com os ids marcados e sobrevive às re-renderizações.
         let aporteSelectedIds = null;
 
+        // Caixinha sem porcentagem (pct 0, ex.: Clementina) fica fora do
+        // aporte global/direcionado: só depósito/retirada manual nela.
+        function boxForaAporte(box) {
+            return !(parseFloat(box && box.pct) > 0);
+        }
+        function aporteBoxes() {
+            return appState.boxes.filter(box => !boxForaAporte(box));
+        }
         function aporteIsSelected(box) {
+            if (boxForaAporte(box)) return false;
             return aporteSelectedIds === null || aporteSelectedIds.has(String(box.id));
         }
 
@@ -1643,12 +1655,13 @@
         function renderAporteSelection() {
             const container = document.getElementById('aporteBoxSelection');
             if (!container) return;
-            const selected = appState.boxes.filter(aporteIsSelected);
+            const boxes = aporteBoxes();
+            const selected = boxes.filter(aporteIsSelected);
             const sumPct = selected.reduce((acc, b) => acc + (parseFloat(b.pct) || 0), 0);
-            container.innerHTML = appState.boxes.map(box => {
+            container.innerHTML = boxes.map(box => {
                 const checked = aporteIsSelected(box);
                 const pct = parseFloat(box.pct) || 0;
-                const eff = checked && sumPct > 0 && selected.length < appState.boxes.length
+                const eff = checked && sumPct > 0 && selected.length < boxes.length
                     ? ` → ${Math.round(pct / sumPct * 100)}%` : '';
                 return `
                     <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-bold cursor-pointer transition-all ${checked ? 'bg-brand-50 dark:bg-brand-950/40 border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-200' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-400'}">
@@ -1660,7 +1673,7 @@
 
         function toggleAporteBox(id, checked) {
             if (aporteSelectedIds === null) {
-                aporteSelectedIds = new Set(appState.boxes.map(b => String(b.id)));
+                aporteSelectedIds = new Set(aporteBoxes().map(b => String(b.id)));
             }
             if (checked) aporteSelectedIds.add(String(id)); else aporteSelectedIds.delete(String(id));
             renderAporteSelection();
@@ -1672,6 +1685,8 @@
         }
 
         function computeAllocations(totalDeposit, selectedBoxes) {
+            // Defesa: caixinha sem % nunca entra na divisão, nem se vier marcada.
+            selectedBoxes = (selectedBoxes || []).filter(box => !boxForaAporte(box));
             let remainingDeposit = totalDeposit;
             let allocations = {};
             appState.boxes.forEach(b => allocations[b.id] = 0);
@@ -1681,8 +1696,8 @@
             // mesmo se ela estiver desmarcada: desmarcada, ela recebe só
             // os quebrados e não entra na divisão principal. Sem caixa de
             // reserva, os quebrados vão para a marcada de menor %.
-            const reserveBox = appState.boxes.find(b => b.isReserve)
-                || appState.boxes.find(b => /^reserva$/i.test((b.name || '').trim()))
+            const reserveBox = aporteBoxes().find(b => /^reserva$/i.test((b.name || '').trim()))
+                || aporteBoxes().find(b => b.isReserve)
                 || null;
             const smallestSelected = [...selectedBoxes].sort((a, b) => (parseFloat(a.pct) || 0) - (parseFloat(b.pct) || 0))[0];
             const fractionBox = reserveBox || smallestSelected;
@@ -1766,8 +1781,8 @@
             const totalDeposit = parseFloat(input.value);
 
             if (!totalDeposit || totalDeposit <= 0) return;
-            if (appState.boxes.length === 0) {
-                showAlert('Atenção', 'Crie ao menos uma caixa primeiro!', 'warning');
+            if (aporteBoxes().length === 0) {
+                showAlert('Atenção', 'Crie ao menos uma caixa com porcentagem primeiro!', 'warning');
                 return;
             }
             const selectedBoxes = appState.boxes.filter(aporteIsSelected);
@@ -1784,13 +1799,13 @@
 
         function showAportePreview(total, allocations, overflowOccurred, fractionBox, selectedIds) {
             const selected = new Set(selectedIds || []);
-            const directed = selected.size < appState.boxes.length;
+            const directed = selected.size < aporteBoxes().length;
             document.getElementById('aportePreviewTotalText').innerText = `Aporte total: ${formatBRL(total)}`;
             document.getElementById('aportePreviewNoticeBox').innerHTML = overflowOccurred ?
                 `<div class="font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-bolt"></i> Transbordamento!</div><p>Alguma caixinha marcada vai encher a meta e o excedente redistribui entre as marcadas; os quebrados vão para ${escapeHtml(fractionBox.name)}.</p>` :
                 `<div class="font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check"></i> ${directed ? 'Aporte direcionado' : 'Distribuição proporcional'}</div><p>${directed ? 'A porcentagem redistribui só entre as marcadas. ' : ''}Cada caixinha recebe em reais inteiros; os quebrados vão para ${escapeHtml(fractionBox.name)}.</p>`;
 
-            document.getElementById('aportePreviewList').innerHTML = appState.boxes.map(box => {
+            document.getElementById('aportePreviewList').innerHTML = aporteBoxes().map(box => {
                 const inAporte = selected.has(String(box.id));
                 const rec = allocations[box.id] || 0;
                 const newBalance = (box.balance || 0) + rec;
