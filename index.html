@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=21"></script>
+    <script src="js/tailwind-config.js?v=22"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=21">
+    <link rel="stylesheet" href="css/app.css?v=22">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -121,6 +121,10 @@
 
                 <!-- PANE 1: VISÃO GERAL -->
                 <section class="finance-pane active space-y-4" data-pane="visao" aria-label="Visão geral">
+                    <div id="houseGreeting" class="px-1 pt-1">
+                        <h2 id="houseGreetingTitle" class="text-xl font-extrabold text-slate-800 dark:text-white">Olá!</h2>
+                        <p id="houseGreetingSub" class="text-xs text-slate-500 dark:text-slate-400">O dinheiro da casa em dia.</p>
+                    </div>
                     <div class="grid grid-cols-2 gap-3">
                         <button onclick="quickDeposit()" class="py-4 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
                             <i class="fa-solid fa-circle-plus text-xl"></i> Entrada
@@ -805,8 +809,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=21"></script>
-    <script src="js/app.js?v=21"></script>
-    <script src="js/pwa.js?v=21"></script>
+    <script src="js/config.js?v=22"></script>
+    <script src="js/app.js?v=22"></script>
+    <script src="js/pwa.js?v=22"></script>
 </body>
 </html>
