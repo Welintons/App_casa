@@ -228,7 +228,6 @@
 
             applyAutoTheme();
             setInterval(applyAutoTheme, 60 * 1000); // escuro automático pela hora, sem polling de dados
-            applySeasonalTheme();
             updateSoundToggle();
         }
 
@@ -243,25 +242,6 @@
             appState.theme = dark ? 'dark' : 'light';
         }
 
-        function applySeasonalTheme() {
-            const now = new Date(), m = now.getMonth() + 1, d = now.getDate();
-            let tema = null;
-            if (m === 12 && d <= 26) tema = 'natal';
-            else if ((m === 12 && d >= 27) || (m === 1 && d <= 2)) tema = 'ano-novo';
-            else if (m === 6) tema = 'sao-joao';
-            if (tema) document.documentElement.classList.add('tema-' + tema);
-            // Ícone da aba por estação (o ícone instalado do PWA vem do manifest e não muda sozinho)
-            if (tema === 'natal') {
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas'); c.width = c.height = 192;
-                    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 192, 192);
-                    ctx.font = '92px serif'; ctx.fillText('🎅', 92, 86);
-                    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l => l.href = c.toDataURL('image/png'));
-                };
-                img.src = 'icons/icon-192.png';
-            }
-        }
 
         function aporteSoundOn() { return localStorage.getItem('casa_som_aporte') !== '0'; }
         function updateSoundToggle() {
@@ -1483,20 +1463,33 @@
                 const newBalance = (box.balance || 0) + rec;
                 const fillsTarget = inAporte && !box.isReserve && box.target > 0 && (box.balance || 0) < box.target && newBalance >= box.target - 0.001;
                 const targetText = box.target > 0 ? ` de ${formatBRL(box.target)}` : '';
+                const scaleMax = Math.max(box.balance || 0, newBalance, 0);
+                const beforePct = boxLivePct(box, box.balance || 0, scaleMax);
+                const afterPct = boxLivePct(box, newBalance, scaleMax);
+                const pctText = box.target > 0 ? ` · ${fmtBoxPct(beforePct)} → ${fmtBoxPct(afterPct)}` : '';
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec > 0 ? '' : 'opacity-50'}">
-                        <div class="flex items-center gap-3">
-                            ${boxIconHtml(box, 'box-icon-sm')}
-                            <div>
-                                <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
-                                <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : (rec > 0 ? 'só os quebrados' : 'fora deste aporte')}</span>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 ${rec > 0 ? '' : 'opacity-50'}">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                ${boxIconHtml(box, 'box-icon-sm')}
+                                <div>
+                                    <h5 class="font-bold text-xs text-slate-800 dark:text-white">${escapeHtml(box.name)} <span class="text-[10px] font-semibold text-slate-400">${parseFloat(box.pct) || 0}%</span>${box.isReserve ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">RESERVA</span>' : ''}</h5>
+                                    <span class="text-[10px] text-slate-400">${inAporte ? `${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${targetText}${pctText}${fillsTarget ? ' <span class="font-bold text-emerald-600 dark:text-emerald-400">· enche a meta 🎉</span>' : ''}` : (rec > 0 ? `só os quebrados · ${formatBRL(box.balance || 0)} → <strong class="text-slate-600 dark:text-slate-200">${formatBRL(newBalance)}</strong>${pctText}` : 'fora deste aporte')}</span>
+                                </div>
                             </div>
+                            <span class="font-extrabold text-xs ${rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
                         </div>
-                        <span class="font-extrabold text-xs ${rec > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">+ ${formatBRL(rec)}</span>
+                        <div class="aporte-live-track"><div class="aporte-live-fill ${box.target > 0 && newBalance >= box.target ? 'is-full' : ''}" data-from-width="${beforePct}" data-to-width="${afterPct}" style="width: ${beforePct}%"></div></div>
                     </div>
                 `;
             }).join('');
             document.getElementById('aportePreviewModal').classList.remove('hidden');
+            // Barrinhas enchem do antes pro depois ao abrir o modal.
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                document.querySelectorAll('#aportePreviewList .aporte-live-fill').forEach(fill => {
+                    fill.style.width = fill.dataset.toWidth + '%';
+                });
+            }));
         }
 
         function closeAportePreview() {
@@ -1566,6 +1559,72 @@
 
         function closeSpilloverReportModal() { document.getElementById('spilloverReportModal').classList.add('hidden'); }
 
+        // Caixinha enchendo/esvaziando ao vivo no modal: conforme digita o
+        // valor, a barrinha mostra antes → depois (saldo e % da meta).
+        // Entrada enche verde (trecho novo listrado); saída mostra em rosa
+        // o trecho que vai sair. É só prévia: não mexe em saldo nenhum.
+        function boxLivePct(box, balance, scaleMax) {
+            if (box.target && box.target > 0) {
+                return Math.min(100, Math.max(0, (balance / box.target) * 100));
+            }
+            const scale = Math.max(scaleMax || 0, 1);
+            return Math.min(100, Math.max(0, (balance / scale) * 100));
+        }
+
+        function fmtBoxPct(pct) {
+            return (Math.round(pct * 10) / 10).toString().replace('.', ',') + '%';
+        }
+
+        function updateTxPreview() {
+            const preview = document.getElementById('txBoxPreview');
+            if (!preview) return;
+            const box = appState.boxes.find(b => b.id == document.getElementById('txBoxId').value);
+            if (!box) return;
+            const type = document.getElementById('txType').value;
+            const amount = Math.max(0, parseFloat(document.getElementById('txAmountInput').value) || 0);
+            const before = box.balance || 0;
+            const after = type === 'deposit' ? before + amount : before - amount;
+            const scaleMax = Math.max(before, after, 0);
+            const beforePct = boxLivePct(box, before, scaleMax);
+            const afterPct = boxLivePct(box, after, scaleMax);
+            const hasTarget = box.target && box.target > 0;
+            const fillsTarget = hasTarget && before < box.target && after >= box.target;
+            const overBalance = type === 'withdraw' && amount > before;
+
+            preview.classList.toggle('is-withdraw', type === 'withdraw');
+            preview.classList.toggle('is-full', hasTarget && after >= box.target);
+
+            const iconSlot = document.getElementById('txPreviewIcon');
+            if (iconSlot.dataset.boxId !== String(box.id)) {
+                iconSlot.dataset.boxId = String(box.id);
+                iconSlot.innerHTML = boxIconHtml(box, 'box-icon-lg');
+            }
+            document.getElementById('txPreviewName').innerText = box.name;
+
+            const deltaEl = document.getElementById('txPreviewDelta');
+            deltaEl.innerText = amount > 0
+                ? `${type === 'deposit' ? '+' : '−'} ${formatBRL(amount)}${fillsTarget ? ' · enche a meta 🎉' : ''}`
+                : (hasTarget ? `meta ${formatBRL(box.target)}` : 'sem meta');
+
+            // Base = trecho que fica; listrado = trecho que entra (verde)
+            // ou que sai (rosa). A transição do CSS anima o encher/esvaziar.
+            const baseEl = document.getElementById('txPreviewBase');
+            const changeEl = document.getElementById('txPreviewChange');
+            const lowPct = Math.min(beforePct, afterPct);
+            const highPct = Math.max(beforePct, afterPct);
+            baseEl.style.width = lowPct + '%';
+            changeEl.style.left = lowPct + '%';
+            changeEl.style.width = (highPct - lowPct) + '%';
+
+            const pctText = (pct) => hasTarget ? ` · ${fmtBoxPct(pct)}` : '';
+            document.getElementById('txPreviewBefore').innerHTML =
+                `antes <strong>${formatBRL(before)}</strong>${pctText(beforePct)}`;
+            const afterEl = document.getElementById('txPreviewAfter');
+            afterEl.innerHTML = overBalance
+                ? `<span class="is-over">passa do saldo ⚠️</span>`
+                : `depois <strong>${formatBRL(after)}</strong>${pctText(afterPct)}`;
+        }
+
         function openTxModal(boxId, type) {
             const box = appState.boxes.find(b => b.id == boxId);
             if (!box) return;
@@ -1574,6 +1633,7 @@
             document.getElementById('txAmountInput').value = '';
             document.getElementById('txDescInput').value = '';
             setTxType(type);
+            updateTxPreview();
             document.getElementById('txModal').classList.remove('hidden');
         }
 
@@ -1596,6 +1656,7 @@
                 submitBtn.className = 'w-1/2 py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs shadow-md';
                 submitBtn.innerText = 'Confirmar Saída';
             }
+            updateTxPreview();
         }
 
         async function handleTxSubmit(e) {

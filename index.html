@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=28"></script>
+    <script src="js/tailwind-config.js?v=29"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=28">
+    <link rel="stylesheet" href="css/app.css?v=29">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -501,11 +501,29 @@
                         <i class="fa-solid fa-minus-circle mr-1"></i> Saída
                     </button>
                 </div>
+                <!-- Caixinha enchendo/esvaziando ao vivo conforme digita -->
+                <div id="txBoxPreview" class="box-live-preview" aria-live="polite">
+                    <div id="txPreviewIcon"></div>
+                    <div class="box-live-main">
+                        <div class="box-live-head">
+                            <span id="txPreviewName" class="box-live-name">Caixinha</span>
+                            <span id="txPreviewDelta" class="box-live-delta"></span>
+                        </div>
+                        <div class="box-live-track">
+                            <div id="txPreviewBase" class="box-live-base"></div>
+                            <div id="txPreviewChange" class="box-live-change"></div>
+                        </div>
+                        <div class="box-live-foot">
+                            <span id="txPreviewBefore"></span>
+                            <span id="txPreviewAfter"></span>
+                        </div>
+                    </div>
+                </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Valor (R$)</label>
                     <div class="relative">
                         <span class="absolute left-3 top-2.5 text-slate-400 text-xs font-bold">R$</span>
-                        <input type="number" step="0.01" min="0.01" id="txAmountInput" required placeholder="0,00"
+                        <input type="number" step="0.01" min="0.01" id="txAmountInput" required placeholder="0,00" oninput="updateTxPreview()"
                             class="w-full pl-8 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 text-slate-800 dark:text-white font-semibold text-xs">
                     </div>
                 </div>
@@ -811,8 +829,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=28"></script>
-    <script src="js/app.js?v=28"></script>
-    <script src="js/pwa.js?v=28"></script>
+    <script src="js/config.js?v=29"></script>
+    <script src="js/app.js?v=29"></script>
+    <script src="js/pwa.js?v=29"></script>
 </body>
 </html>
