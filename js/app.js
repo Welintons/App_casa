@@ -156,7 +156,7 @@
         }
         function applyOrdersDebtsVisibility() {
             const show = currentUserShowOrdersDebts === true;
-            document.querySelectorAll('[data-tab="pedidos"], [data-tab="dividas"]').forEach(el => { el.hidden = !show; });
+            document.querySelectorAll('[data-tab="pedidos"], [data-tab="dividas"]').forEach(el => { el.hidden = !show; el.classList.toggle('hidden', !show); });
             if (!show) {
                 document.querySelectorAll('[data-pane="pedidos"], [data-pane="dividas"]').forEach(el => { el.hidden = true; el.classList.remove('active'); });
                 const active = document.querySelector('.finance-tab.is-active');
@@ -2485,8 +2485,8 @@
                 try {
                     const cached = localStorage.getItem('casa_mostrar_frase_' + currentUserId);
                     if (cached !== null) currentUserShowPhrase = cached === '1';
-                    const cachedOD = localStorage.getItem('casa_mostrar_pedidos_dividas_' + currentUserId);
-                    if (cachedOD !== null) currentUserShowOrdersDebts = cachedOD === '1';
+                    // Fail-closed: cache local nunca mostra as abas; só a
+                    // preferência true confirmada no banco libera a exibição.
                 } catch (e) {}
             }
             applyOrdersDebtsVisibility();

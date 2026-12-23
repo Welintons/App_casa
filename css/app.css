@@ -775,3 +775,5 @@ html.dark #housePhraseText{color:#dcfce7}
 @keyframes catNibble{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg) translateY(1px)}}
 @keyframes catZzz{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(-6px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.house-cat{transition:none}.house-cat img,#houseCatZzz{animation:none!important}}
+/* Fail-closed: aba oculta some de verdade (Tailwind .flex anulava o [hidden]) */
+.finance-tab[hidden]{display:none!important}
