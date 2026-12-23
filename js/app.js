@@ -46,6 +46,8 @@
 
         let selectedIconIndex = 0;
         let chartInstance = null;
+        let evolutionChartInstance = null;
+        let reportMonthOffset = 0;
         let isSidebarCollapsed = false;
         let supabaseClient = null;
         let currentPantryFilter = 'all';
@@ -124,6 +126,40 @@
             const card = document.getElementById('houseGreeting');
             if (card) card.dataset.periodo = hour < 6 ? 'noite' : hour < 9 ? 'amanhecer' : hour < 16 ? 'dia' : hour < 18 ? 'tarde' : 'noite';
             loadHouseWeather();
+            loadLunaPhrase();
+        }
+
+        // Frase boba da Luna: uma de manhã, uma à noite, gravada no banco
+        // (frases_luna). Sem frase do período ou sem rede, fica a padrão.
+        let lunaPhraseKey = null;
+        let lunaPhraseLoading = false;
+        function lunaPhraseSlot(now = new Date()) {
+            const hour = now.getHours();
+            const periodo = hour >= 5 && hour < 18 ? 'manha' : 'noite';
+            const base = new Date(now);
+            if (hour < 5) base.setDate(base.getDate() - 1); // madrugada ainda é a frase da noite
+            const data = dayjs(base).format('YYYY-MM-DD');
+            return { data, periodo, key: `${data}:${periodo}` };
+        }
+        async function loadLunaPhrase() {
+            const el = document.getElementById('housePhraseText');
+            if (!el || !supabaseClient || lunaPhraseLoading) return;
+            const slot = lunaPhraseSlot();
+            if (lunaPhraseKey === slot.key) return;
+            lunaPhraseLoading = true;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('frases_luna')
+                    .select('texto')
+                    .eq('data', slot.data)
+                    .eq('periodo', slot.periodo)
+                    .maybeSingle();
+                if (!error && data && data.texto) {
+                    el.textContent = data.texto;
+                    lunaPhraseKey = slot.key;
+                }
+            } catch (e) { /* fallback: frase padrão já está na tela */ }
+            finally { lunaPhraseLoading = false; }
         }
 
         let houseWeatherLoading = false;
@@ -229,6 +265,7 @@
             applyAutoTheme();
             setInterval(applyAutoTheme, 60 * 1000); // escuro automático pela hora, sem polling de dados
             updateSoundToggle();
+            updatePigPrivacy();
         }
 
         // Escuro automático: 18h–6h. Escolha manual (botão) sempre vence.
@@ -456,6 +493,8 @@
                     const pantryBar = document.getElementById('pantryFilterBar');
                     if (pantryBar) pantryBar.hidden = target !== 'despensa';
                     document.body.classList.toggle('has-pantry-bar', target === 'despensa');
+                    const aporteFab = document.getElementById('aporteFab');
+                    if (aporteFab) aporteFab.hidden = target !== 'visao';
 
                     if (window.innerWidth < 768) {
                         document.getElementById('sidebar').classList.add('-translate-x-full');
@@ -482,10 +521,34 @@
             localStorage.setItem('app_theme_manual', '1'); // escolha manual vence o automático
             if (chartInstance) chartInstance.destroy();
             initChart();
+            renderReports();
         }
 
         function formatBRL(val) {
             return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+        }
+
+        // Privacidade do porquinho: cifrão nos olhos = valores à mostra;
+        // patinhas nos olhos = valores escondidos (••••) no início e nas
+        // caixinhas. Preferência salva no aparelho.
+        let valuesHidden = localStorage.getItem('casa_valores_ocultos') === '1';
+        function privacyBRL(val) { return valuesHidden ? 'R$ ••••' : formatBRL(val); }
+        function updatePigPrivacy() {
+            const btn = document.getElementById('pigPrivacyBtn');
+            const img = document.getElementById('pigPrivacyImg');
+            if (img && window.CASA_PIG) img.src = valuesHidden ? window.CASA_PIG.fechado : window.CASA_PIG.aberto;
+            if (btn) {
+                btn.setAttribute('aria-pressed', valuesHidden ? 'true' : 'false');
+                btn.title = valuesHidden ? 'Mostrar valores' : 'Esconder valores';
+                btn.setAttribute('aria-label', btn.title);
+            }
+        }
+        function toggleValuesPrivacy() {
+            valuesHidden = !valuesHidden;
+            localStorage.setItem('casa_valores_ocultos', valuesHidden ? '1' : '0');
+            updatePigPrivacy();
+            renderSummary();
+            renderBoxes();
         }
 
         function setupIconPicker() {
@@ -517,14 +580,13 @@
             renderOrders();
             renderDebts();
             renderHistory();
-            renderMetrics();
+            renderReports();
             renderAlerts();
             updateChart();
         }
 
         function renderSummary() {
             const totalBalance = appState.boxes.reduce((acc, b) => acc + (b.balance || 0), 0);
-            const totalPct = appState.boxes.reduce((acc, b) => acc + (parseFloat(b.pct) || 0), 0);
 
             let completedBoxes = 0;
             let targetableBoxesCount = 0;
@@ -535,7 +597,7 @@
                 }
             });
 
-            document.getElementById('totalBalance').innerText = formatBRL(totalBalance);
+            document.getElementById('totalBalance').innerText = privacyBRL(totalBalance);
             document.getElementById('boxCountText').innerText = `${appState.boxes.length} Caixa(s) ativa(s)`;
             document.getElementById('completedBoxesCountText').innerText = targetableBoxesCount > 0 ? `${completedBoxes}/${targetableBoxesCount} Metas` : 'Caixas Infinitas';
 
@@ -549,41 +611,13 @@
                 if (item.type === 'deposit') monthDeposits += amount;
                 else if (item.type === 'withdraw') monthWithdrawals += amount;
             });
-            document.getElementById('monthDeposits').innerText = formatBRL(monthDeposits);
-            document.getElementById('monthWithdrawals').innerText = formatBRL(monthWithdrawals);
+            document.getElementById('monthDeposits').innerText = privacyBRL(monthDeposits);
+            document.getElementById('monthWithdrawals').innerText = privacyBRL(monthWithdrawals);
             const monthNet = monthDeposits - monthWithdrawals;
             const netEl = document.getElementById('monthNet');
-            netEl.innerText = `${monthNet < 0 ? '−' : ''}${formatBRL(Math.abs(monthNet))}`;
-            netEl.className = `font-extrabold ${monthNet < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-white'}`;
+            netEl.innerText = valuesHidden ? 'R$ ••••' : `${monthNet < 0 ? '−' : ''}${formatBRL(Math.abs(monthNet))}`;
+            netEl.className = monthNet < 0 ? 'is-net-negative' : '';
             document.getElementById('monthLabel').innerText = dayjs().format('MMMM [de] YYYY');
-
-            const pctText = document.getElementById('totalPercentageText');
-            const pctBadge = document.getElementById('pctStatusBadge');
-            const progressBar = document.getElementById('pctProgressBar');
-            const warningText = document.getElementById('pctWarningText');
-
-            const roundedPct = Math.round(totalPct * 10) / 10;
-            pctText.innerText = `${roundedPct}%`;
-            progressBar.style.width = `${Math.min(roundedPct, 100)}%`;
-
-            if (Math.abs(roundedPct - 100) < 0.1) {
-                pctBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
-                pctBadge.innerText = '100% OK';
-                progressBar.className = 'bg-brand-500 h-full rounded-full transition-all duration-300';
-                warningText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Distribuição perfeita (100%)`;
-            } else if (roundedPct < 100) {
-                const diff = (100 - roundedPct).toFixed(1);
-                pctBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
-                pctBadge.innerText = `Falta ${diff}%`;
-                progressBar.className = 'bg-amber-500 h-full rounded-full transition-all duration-300';
-                warningText.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Faltam ${diff}%`;
-            } else {
-                const diff = (roundedPct - 100).toFixed(1);
-                pctBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300';
-                pctBadge.innerText = `Excesso +${diff}%`;
-                progressBar.className = 'bg-rose-500 h-full rounded-full transition-all duration-300';
-                warningText.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Excede 100%!`;
-            }
 
             const criticalItems = appState.pantry.filter(p => p.qty <= 0);
             const lowItems = appState.pantry.filter(p => p.qty > 0 && p.qty < p.ideal);
@@ -625,7 +659,7 @@
                 const toPct = pctEl ? parseFloat(pctEl.dataset.to) : NaN;
                 if (reduceMotion) {
                     if (fill && !isNaN(toWidth)) fill.style.width = toWidth + '%';
-                    if (balanceEl && !isNaN(toBalance)) balanceEl.innerText = formatBRL(toBalance);
+                    if (balanceEl && !isNaN(toBalance)) balanceEl.innerText = privacyBRL(toBalance);
                     if (pctEl && !isNaN(toPct)) pctEl.innerText = (Math.round(toPct * 10) / 10) + '%';
                     return;
                 }
@@ -641,7 +675,7 @@
                         fill.style.width = (fromWidth + (toWidth - fromWidth) * eased) + '%';
                     }
                     if (balanceEl && !isNaN(fromBalance) && !isNaN(toBalance)) {
-                        balanceEl.innerText = formatBRL(fromBalance + (toBalance - fromBalance) * eased);
+                        balanceEl.innerText = valuesHidden ? 'R$ ••••' : formatBRL(fromBalance + (toBalance - fromBalance) * eased);
                     }
                     if (pctEl && !isNaN(fromPct) && !isNaN(toPct)) {
                         pctEl.innerText = (Math.round((fromPct + (toPct - fromPct) * eased) * 10) / 10) + '%';
@@ -697,11 +731,11 @@
                     <div class="mt-4 flex items-end justify-between gap-3">
                         <div>
                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo</p>
-                            <p class="box-balance-value text-2xl font-extrabold text-slate-900 dark:text-white leading-tight" data-from="${fromBalance}" data-to="${box.balance}">${formatBRL(fromBalance)}</p>
+                            <p class="box-balance-value text-2xl font-extrabold text-slate-900 dark:text-white leading-tight" data-from="${fromBalance}" data-to="${box.balance}">${privacyBRL(fromBalance)}</p>
                         </div>
                         <div class="text-right">
                             <p class="box-pct-value text-xl font-extrabold ${isFull ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'} leading-tight" ${hasTarget ? `data-from="${fromPct}" data-to="${progressPct}"` : ''}>${hasTarget ? (Math.round(fromPct * 10) / 10) + '%' : '∞'}</p>
-                            <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + formatBRL(box.target) : 'sem limite'}</p>
+                            <p class="text-[10px] font-semibold text-slate-400">${hasTarget ? 'da meta de ' + privacyBRL(box.target) : 'sem limite'}</p>
                         </div>
                     </div>
 
@@ -710,8 +744,8 @@
                             <div class="box-progress-fill ${isFull ? 'is-full' : ''}" data-from-width="${fromPct}" data-to-width="${progressPct}" style="width: ${fromPct}%; background: linear-gradient(90deg, ${color}, #22c55e, #4ade80)"></div>
                         </div>
                         <div class="flex items-center justify-between mt-1.5 text-[11px] font-semibold">
-                            <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + formatBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
-                            <span class="text-slate-400">${formatBRL(box.balance)}${hasTarget ? ' / ' + formatBRL(box.target) : ''}</span>
+                            <span class="text-slate-500 dark:text-slate-400">${hasTarget ? (isFull ? 'Meta completa, parabéns! 🎉' : 'Faltam <strong class="text-slate-700 dark:text-slate-200">' + privacyBRL(falta) + '</strong> pra meta') : 'Crescendo sem teto 🚀'}</span>
+                            <span class="text-slate-400">${privacyBRL(box.balance)}${hasTarget ? ' / ' + privacyBRL(box.target) : ''}</span>
                         </div>
                     </div>
 
@@ -1270,33 +1304,273 @@
             }).join('');
         }
 
-        function renderMetrics() {
-            const container = document.getElementById('financialMetricsList');
-            const totalBalance = appState.boxes.reduce((acc, b) => acc + (b.balance || 0), 0);
-            const totalTarget = appState.boxes.reduce((acc, b) => acc + (b.target || 0), 0);
+        // ===== Relatórios & Gráficos: dashboard do mês =====
+        function moveReportMonth(delta) {
+            reportMonthOffset = Math.min(0, reportMonthOffset + delta);
+            renderReports();
+        }
 
-            container.innerHTML = `
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Total Acumulado:</span>
-                    <strong class="text-slate-800 dark:text-white">${formatBRL(totalBalance)}</strong>
+        function reportBaseDate() { return dayjs().add(reportMonthOffset, 'month'); }
+
+        function monthMovements(base) {
+            return (appState.history || []).filter(item => {
+                const d = dayjs(item.timestamp);
+                return d.isValid() && d.year() === base.year() && d.month() === base.month();
+            });
+        }
+
+        function monthStats(base) {
+            const movs = monthMovements(base);
+            let entrou = 0, saiu = 0;
+            movs.forEach(m => {
+                const v = Number(m.amount) || 0;
+                if (m.type === 'deposit') entrou += v; else if (m.type === 'withdraw') saiu += v;
+            });
+            return { movs, entrou, saiu, sobrou: entrou - saiu };
+        }
+
+        function deltaChip(atual, anterior, invertido) {
+            if (!anterior) return '<span class="report-delta is-flat">sem base no mês passado</span>';
+            const diff = atual - anterior;
+            const pct = Math.round(Math.abs(diff) / Math.abs(anterior) * 100);
+            const bom = invertido ? diff < 0 : diff > 0;
+            const cls = diff === 0 ? 'is-flat' : (bom ? 'is-good' : 'is-bad');
+            const seta = diff === 0 ? '＝' : (diff > 0 ? '▲' : '▼');
+            return `<span class="report-delta ${cls}">${seta} ${pct}% vs mês passado</span>`;
+        }
+
+        function renderReports() {
+            const kpis = document.getElementById('reportKpis');
+            if (!kpis) return;
+            const base = reportBaseDate();
+            const atual = monthStats(base);
+            const anterior = monthStats(base.subtract(1, 'month'));
+            const isCurrent = reportMonthOffset === 0;
+            const diasDecorridos = isCurrent ? dayjs().date() : base.daysInMonth();
+
+            const label = document.getElementById('reportMonthLabel');
+            if (label) {
+                const txt = base.format('MMMM [de] YYYY');
+                label.innerText = txt.charAt(0).toUpperCase() + txt.slice(1);
+            }
+            const nextBtn = document.getElementById('reportNextMonthBtn');
+            if (nextBtn) nextBtn.disabled = isCurrent;
+            const sub = document.getElementById('reportHeroSub');
+            if (sub) sub.innerText = atual.movs.length
+                ? `${atual.movs.length} movimentação(ões) registrada(s) no mês.`
+                : 'Nenhuma movimentação registrada neste mês ainda.';
+
+            kpis.innerHTML = `
+                <div class="report-kpi is-in">
+                    <span class="report-kpi-label">⬇️ Entrou</span>
+                    <strong>${formatBRL(atual.entrou)}</strong>
+                    ${deltaChip(atual.entrou, anterior.entrou, false)}
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Soma das Metas:</span>
-                    <strong class="text-slate-800 dark:text-white">${formatBRL(totalTarget)}</strong>
+                <div class="report-kpi is-out">
+                    <span class="report-kpi-label">⬆️ Saiu</span>
+                    <strong>${formatBRL(atual.saiu)}</strong>
+                    ${deltaChip(atual.saiu, anterior.saiu, true)}
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Total na Despensa:</span>
-                    <strong class="text-slate-800 dark:text-white">${appState.pantry.reduce((a,b)=>a+b.qty,0)} unidades</strong>
+                <div class="report-kpi is-net ${atual.sobrou < 0 ? 'is-negative' : ''}">
+                    <span class="report-kpi-label">${atual.sobrou < 0 ? '📉 Faltou' : '🐷 Sobrou'}</span>
+                    <strong>${atual.sobrou < 0 ? '−' : ''}${formatBRL(Math.abs(atual.sobrou))}</strong>
+                    ${deltaChip(atual.sobrou, anterior.sobrou, false)}
+                </div>`;
+
+            renderReportByBox(atual);
+            renderReportByPerson(atual);
+            renderReportInsights(base, atual, diasDecorridos, isCurrent);
+            updateEvolutionChart(base, isCurrent);
+        }
+
+        function renderReportByBox(atual) {
+            const el = document.getElementById('reportByBox');
+            if (!el) return;
+            const porCaixa = {};
+            atual.movs.filter(m => m.type === 'withdraw').forEach(m => {
+                porCaixa[m.boxName] = (porCaixa[m.boxName] || 0) + (Number(m.amount) || 0);
+            });
+            const rows = Object.entries(porCaixa).sort((a, b) => b[1] - a[1]);
+            if (!rows.length) {
+                el.innerHTML = casaEmpty('🎉', 'Nada saiu neste mês', 'Quando houver gasto, ele aparece aqui por caixinha.');
+                return;
+            }
+            const max = rows[0][1];
+            el.innerHTML = rows.map(([nome, valor], i) => {
+                const box = (appState.boxes || []).find(b => b.name === nome);
+                const cor = (boxArt(box || { name: nome }) || {}).color || (box && box.color) || '#f43f5e';
+                const pct = atual.saiu > 0 ? Math.round(valor / atual.saiu * 100) : 0;
+                return `
+                <div class="report-bar-row">
+                    <div class="report-bar-head">
+                        <span>${escapeHtml(nome)}${i === 0 ? ' <span class="report-drain">mais drena 💧</span>' : ''}</span>
+                        <strong>${formatBRL(valor)} <small>${pct}%</small></strong>
+                    </div>
+                    <div class="report-bar-track"><div class="report-bar-fill" style="--w:${Math.max(4, valor / max * 100)}%;background:linear-gradient(90deg,${cor},${cor}bb)"></div></div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderReportByPerson(atual) {
+            const el = document.getElementById('reportByPerson');
+            if (!el) return;
+            const pessoas = {};
+            atual.movs.forEach(m => {
+                const nome = displayUserName(m.autor, m.autorId) || 'Sem registro';
+                if (!pessoas[nome]) pessoas[nome] = { entrou: 0, saiu: 0 };
+                if (m.type === 'deposit') pessoas[nome].entrou += Number(m.amount) || 0;
+                else if (m.type === 'withdraw') pessoas[nome].saiu += Number(m.amount) || 0;
+            });
+            const rows = Object.entries(pessoas).sort((a, b) => (b[1].entrou + b[1].saiu) - (a[1].entrou + a[1].saiu));
+            if (!rows.length) {
+                el.innerHTML = casaEmpty('👥', 'Sem movimentação no mês', 'Quem aportar ou gastar aparece aqui.');
+                return;
+            }
+            const max = Math.max(...rows.map(([, v]) => Math.max(v.entrou, v.saiu)), 1);
+            el.innerHTML = rows.map(([nome, v]) => `
+                <div class="report-person">
+                    <div class="report-person-head"><span class="report-avatar">${escapeHtml(nome.charAt(0).toUpperCase())}</span><strong>${escapeHtml(nome)}</strong></div>
+                    <div class="report-bar-row">
+                        <div class="report-bar-head"><span>aportou</span><strong class="text-emerald-600 dark:text-emerald-400">${formatBRL(v.entrou)}</strong></div>
+                        <div class="report-bar-track"><div class="report-bar-fill" style="--w:${Math.max(v.entrou ? 4 : 0, v.entrou / max * 100)}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div>
+                    </div>
+                    <div class="report-bar-row">
+                        <div class="report-bar-head"><span>gastou</span><strong class="text-rose-600 dark:text-rose-400">${formatBRL(v.saiu)}</strong></div>
+                        <div class="report-bar-track"><div class="report-bar-fill" style="--w:${Math.max(v.saiu ? 4 : 0, v.saiu / max * 100)}%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div>
+                    </div>
+                </div>`).join('')
+                + (pessoas['Sem registro'] ? '<p class="text-[11px] text-slate-400 mt-2">“Sem registro” = movimentação antiga, de antes do cadastro de usuários.</p>' : '');
+        }
+
+        function renderReportInsights(base, atual, diasDecorridos, isCurrent) {
+            const el = document.getElementById('reportInsights');
+            if (!el) return;
+            const gastos = atual.movs.filter(m => m.type === 'withdraw');
+            const mediaDia = diasDecorridos > 0 ? atual.saiu / diasDecorridos : 0;
+            const maior = gastos.slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0];
+            const diasComGasto = new Set(gastos.map(m => dayjs(m.timestamp).date()));
+            const diasSemGastar = Math.max(0, diasDecorridos - diasComGasto.size);
+            let sequencia = 0;
+            if (isCurrent) {
+                for (let d = dayjs().date(); d >= 1; d--) {
+                    if (diasComGasto.has(d)) break;
+                    sequencia++;
+                }
+            }
+
+            // Previsão do Aluguel: falta ÷ ritmo estimado (entradas do mês × % da caixinha)
+            const aluguel = (appState.boxes || []).find(b => normalizeText(b.name).includes('aluguel'));
+            let aluguelHtml = '';
+            if (aluguel && aluguel.target > 0) {
+                const falta = Math.max(0, aluguel.target - (aluguel.balance || 0));
+                const pctMeta = Math.min(100, Math.round((aluguel.balance || 0) / aluguel.target * 100));
+                let previsao;
+                if (falta <= 0) previsao = 'Meta fechada 🎉';
+                else {
+                    const ritmoDia = diasDecorridos > 0 ? (atual.entrou / diasDecorridos) * ((parseFloat(aluguel.pct) || 0) / 100) : 0;
+                    previsao = ritmoDia > 0
+                        ? `nesse ritmo fecha por volta de <strong>${dayjs().add(Math.ceil(falta / ritmoDia), 'day').format('DD/MM')}</strong>`
+                        : 'sem entradas no mês pra prever o fechamento';
+                }
+                aluguelHtml = `
+                <div class="report-insight is-wide">
+                    <span class="report-insight-icon">🏠</span>
+                    <div class="flex-1">
+                        <p class="report-insight-title">Aluguel: ${formatBRL(aluguel.balance || 0)} de ${formatBRL(aluguel.target)} (${pctMeta}%)</p>
+                        <div class="report-bar-track mt-1.5"><div class="report-bar-fill" style="--w:${pctMeta}%;background:linear-gradient(90deg,#2563eb,#60a5fa)"></div></div>
+                        <p class="report-insight-sub">${falta > 0 ? `Faltam <strong>${formatBRL(falta)}</strong> — ${previsao}.` : previsao}</p>
+                    </div>
+                </div>`;
+            }
+
+            el.innerHTML = aluguelHtml + `
+                <div class="report-insight">
+                    <span class="report-insight-icon">📅</span>
+                    <div><p class="report-insight-title">${formatBRL(mediaDia)}/dia</p>
+                    <p class="report-insight-sub">gasto médio por dia no mês</p></div>
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Pedidos Pendentes:</span>
-                    <strong class="text-amber-500">${appState.orders.filter(o=>o.status==='pending').length} solicitações</strong>
+                <div class="report-insight">
+                    <span class="report-insight-icon">💸</span>
+                    <div><p class="report-insight-title">${maior ? formatBRL(Number(maior.amount) || 0) : '—'}</p>
+                    <p class="report-insight-sub">${maior ? `maior gasto: ${escapeHtml(maior.description || maior.boxName)} · ${dayjs(maior.timestamp).format('DD/MM')}${displayUserName(maior.autor, maior.autorId) ? ' · ' + escapeHtml(displayUserName(maior.autor, maior.autorId)) : ''}` : 'nenhum gasto no mês'}</p></div>
                 </div>
-                <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700">
-                    <span class="text-slate-500">Dívidas Pendentes:</span>
-                    <strong class="text-rose-600 dark:text-rose-400">${appState.debts.filter(d=>!d.paid).length} contas</strong>
-                </div>
-            `;
+                <div class="report-insight">
+                    <span class="report-insight-icon">🌿</span>
+                    <div><p class="report-insight-title">${diasSemGastar} dia(s) sem gastar</p>
+                    <p class="report-insight-sub">${isCurrent ? `sequência atual: ${sequencia} dia(s)` : 'no mês fechado'}</p></div>
+                </div>`;
+        }
+
+        function updateEvolutionChart(base, isCurrent) {
+            const canvas = document.getElementById('evolutionChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const totalAgora = (appState.boxes || []).reduce((a, b) => a + (b.balance || 0), 0);
+            const ultimoDia = isCurrent ? dayjs().date() : base.daysInMonth();
+            // Âncora no total atual e volta pelo histórico: o fim da curva é o saldo real de hoje.
+            const netApos = (limite) => (appState.history || []).reduce((acc, m) => {
+                const d = dayjs(m.timestamp);
+                if (!d.isValid() || !d.isAfter(limite)) return acc;
+                return acc + (m.type === 'deposit' ? (Number(m.amount) || 0) : -(Number(m.amount) || 0));
+            }, 0);
+            const labels = [], dados = [];
+            for (let dia = 1; dia <= ultimoDia; dia++) {
+                const fimDoDia = base.date(dia).endOf('day');
+                labels.push(String(dia));
+                dados.push(Math.round((totalAgora - netApos(fimDoDia)) * 100) / 100);
+            }
+            const isDark = document.documentElement.classList.contains('dark');
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 220);
+            grad.addColorStop(0, 'rgba(34,197,94,.38)');
+            grad.addColorStop(1, 'rgba(34,197,94,0)');
+            if (evolutionChartInstance) evolutionChartInstance.destroy();
+            evolutionChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [{ data: dados, borderColor: '#22c55e', backgroundColor: grad, fill: true, tension: .45, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#22c55e' }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: 'index' },
+                    animation: { duration: 700, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { title: (items) => `Dia ${items[0].label}`, label: (c) => ` Guardado: ${formatBRL(c.raw)}` } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: isDark ? '#94a3b8' : '#64748b', font: { size: 10, family: 'Inter' } } },
+                        y: { grid: { color: isDark ? 'rgba(148,163,184,.12)' : 'rgba(100,116,139,.12)' }, ticks: { maxTicksLimit: 5, color: isDark ? '#94a3b8' : '#64748b', font: { size: 10, family: 'Inter' }, callback: (v) => 'R$ ' + v } }
+                    }
+                }
+            });
+        }
+
+        async function shareReport() {
+            const base = reportBaseDate();
+            const atual = monthStats(base);
+            const mes = base.format('MMMM [de] YYYY');
+            const porCaixa = {};
+            atual.movs.filter(m => m.type === 'withdraw').forEach(m => {
+                porCaixa[m.boxName] = (porCaixa[m.boxName] || 0) + (Number(m.amount) || 0);
+            });
+            const top = Object.entries(porCaixa).sort((a, b) => b[1] - a[1])[0];
+            const texto = [
+                `🏡 Pé-de-Meia — ${mes.charAt(0).toUpperCase() + mes.slice(1)}`,
+                `⬇️ Entrou: ${formatBRL(atual.entrou)}`,
+                `⬆️ Saiu: ${formatBRL(atual.saiu)}`,
+                `${atual.sobrou < 0 ? '📉 Faltou' : '🐷 Sobrou'}: ${formatBRL(Math.abs(atual.sobrou))}`,
+                top ? `💧 Mais drenou: ${top[0]} (${formatBRL(top[1])})` : '',
+                `💰 Total guardado hoje: ${formatBRL((appState.boxes || []).reduce((a, b) => a + (b.balance || 0), 0))}`
+            ].filter(Boolean).join('\n');
+            try {
+                if (navigator.share) { await navigator.share({ title: 'Pé-de-Meia — relatório do mês', text: texto }); return; }
+                throw new Error('sem share');
+            } catch (e) {
+                try {
+                    await navigator.clipboard.writeText(texto);
+                    showAlert('Copiado', 'Resumo do mês copiado. É só colar onde quiser.', 'success');
+                } catch (_) {
+                    showAlert('Resumo do mês', texto, 'info');
+                }
+            }
         }
 
         let pendingAporte = null;
@@ -1306,6 +1580,16 @@
 
         function aporteIsSelected(box) {
             return aporteSelectedIds === null || aporteSelectedIds.has(String(box.id));
+        }
+
+        function openAporteModal() {
+            renderAporteSelection();
+            document.getElementById('aporteModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('globalDepositInput').focus(), 100);
+        }
+
+        function closeAporteModal() {
+            document.getElementById('aporteModal').classList.add('hidden');
         }
 
         function renderAporteSelection() {
@@ -1446,6 +1730,7 @@
 
             const { allocations, overflowOccurred, fractionBox } = computeAllocations(totalDeposit, selectedBoxes);
             pendingAporte = { totalDeposit, allocations, overflowOccurred, fractionBox, selectedIds: selectedBoxes.map(b => String(b.id)) };
+            closeAporteModal();
             showAportePreview(totalDeposit, allocations, overflowOccurred, fractionBox, pendingAporte.selectedIds);
         }
 
@@ -1495,6 +1780,7 @@
         function closeAportePreview() {
             pendingAporte = null;
             document.getElementById('aportePreviewModal').classList.add('hidden');
+            openAporteModal(); // voltar e ajustar: valor e seleção continuam lá
         }
 
         async function confirmAportePreview() {
@@ -1656,6 +1942,12 @@
                 submitBtn.className = 'w-1/2 py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs shadow-md';
                 submitBtn.innerText = 'Confirmar Saída';
             }
+            const descLabel = document.getElementById('txDescLabel');
+            if (descLabel) descLabel.innerHTML = type === 'withdraw'
+                ? 'Pra onde foi? <span class="text-rose-500">(obrigatório)</span>'
+                : 'Descrição';
+            const descInput = document.getElementById('txDescInput');
+            if (descInput) descInput.placeholder = type === 'withdraw' ? 'Ex: Mercado, farmácia, conta de luz...' : 'Ex: Salário, bico...';
             updateTxPreview();
         }
 
@@ -1668,6 +1960,14 @@
 
             const box = appState.boxes.find(b => b.id == boxId);
             if (!box || !amount || amount <= 0) return;
+
+            // Trava da casa: retirada sem dizer pra onde foi não salva.
+            if (type === 'withdraw' && desc.length < 3) {
+                showAlert('Pra onde foi?', 'Retirada sem descrição não salva. Conta pra onde foi esse dinheiro.', 'warning');
+                const descInput = document.getElementById('txDescInput');
+                if (descInput) descInput.focus();
+                return;
+            }
 
             if (type === 'withdraw' && amount > box.balance) {
                 showAlert('Erro', `Saldo insuficiente. Disponível: ${formatBRL(box.balance)}.`, 'error');
@@ -1933,7 +2233,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11, family: 'Inter' }, color: isDark ? '#cbd5e1' : '#475569' } },
+                        legend: { display: false, position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11, family: 'Inter' }, color: isDark ? '#cbd5e1' : '#475569' } },
                         tooltip: { callbacks: { label: function(context) { return ` ${context.label}: ${formatBRL(context.raw)}`; } } }
                     },
                     cutout: '70%'
@@ -1956,6 +2256,15 @@
             }
 
             noDataEl.classList.add('hidden');
+            const legendEl = document.getElementById('chartLegendValues');
+            if (legendEl) {
+                const total = boxesWithBalance.reduce((a, b) => a + (b.balance || 0), 0);
+                legendEl.innerHTML = boxesWithBalance.slice().sort((a, b) => (b.balance || 0) - (a.balance || 0)).map(b => `
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>${escapeHtml(b.name)}</span>
+                        <strong class="text-slate-800 dark:text-white">${formatBRL(b.balance || 0)} <small class="text-slate-400 font-semibold">${total > 0 ? Math.round((b.balance || 0) / total * 100) : 0}%</small></strong>
+                    </div>`).join('');
+            }
             chartInstance.data.labels = boxesWithBalance.map(b => b.name);
             chartInstance.data.datasets[0].data = boxesWithBalance.map(b => b.balance);
             chartInstance.data.datasets[0].backgroundColor = boxesWithBalance.map(b => b.color);
@@ -1982,13 +2291,7 @@
         // ===== Atalhos rápidos =====
         function quickDeposit() {
             switchTab('visao');
-            setTimeout(() => {
-                const input = document.getElementById('globalDepositInput');
-                if (input) {
-                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    input.focus({ preventScroll: true });
-                }
-            }, 150);
+            setTimeout(openAporteModal, 150);
         }
 
         function openQuickExpense() {
@@ -2013,6 +2316,11 @@
 
         async function handleQuickExpense(e) {
             e.preventDefault();
+            if (document.getElementById('quickExpenseDesc').value.trim().length < 3) {
+                showAlert('Pra onde foi?', 'Retirada sem descrição não salva. Conta pra onde foi esse dinheiro.', 'warning');
+                document.getElementById('quickExpenseDesc').focus();
+                return;
+            }
             document.getElementById('txBoxId').value = document.getElementById('quickExpenseBox').value;
             document.getElementById('txAmountInput').value = document.getElementById('quickExpenseAmount').value;
             document.getElementById('txDescInput').value = document.getElementById('quickExpenseDesc').value;
@@ -2160,6 +2468,87 @@
             location.reload();
         }
 
+
+        // Gato laranja na borda da saudação, com horário de gato:
+        // de dia passeia, come e bebe; das 22h às 6h dorme 💤.
+        // Poses geradas em js/cat.js; sem movimento se a pessoa pediu menos.
+        (function initHouseCat() {
+            const cat = document.getElementById('houseCat');
+            const img = document.getElementById('houseCatImg');
+            const zzz = document.getElementById('houseCatZzz');
+            if (!cat || !img || !window.CASA_CAT) return;
+            Object.values(window.CASA_CAT).forEach(src => { const i = new Image(); i.src = src; });
+            const walkFrames = window.CASA_CAT_ANDANDO || [window.CASA_CAT.andando];
+            walkFrames.forEach(src => { const i = new Image(); i.src = src; });
+            let walkTimer = null, walkFrame = 0, timer = null, mode = '';
+            function startWalkFrames() { stopWalkFrames(); walkTimer = setInterval(() => { walkFrame = (walkFrame + 1) % walkFrames.length; img.src = walkFrames[walkFrame]; }, 170); }
+            function stopWalkFrames() { if (walkTimer) { clearInterval(walkTimer); walkTimer = null; } }
+            function later(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let side = 'left';
+            function pose(name, cls) {
+                img.src = window.CASA_CAT[name];
+                cat.className = 'house-cat ' + cls + (side === 'left' && name === 'andando' ? ' is-flipped' : '');
+                if (zzz) zzz.hidden = name !== 'dormindo';
+            }
+            // Horário do gato: dorme das 22h às 6h (hora do aparelho).
+            function isNight() { const h = new Date().getHours(); return h >= 22 || h < 6; }
+            function msUntilWake() {
+                const now = new Date(); const wake = new Date(now);
+                wake.setHours(6, 0, 0, 0);
+                if (wake <= now) wake.setDate(wake.getDate() + 1);
+                return wake - now;
+            }
+            function sleepNight() {
+                if (mode === 'night') { later(sleepNight, Math.min(msUntilWake() + 500, 60000)); return; }
+                mode = 'night'; stopWalkFrames();
+                // Ajeita no cantinho com transição suave e dorme.
+                cat.style.transitionDuration = '1.2s';
+                cat.style.left = 'calc(96% - 112px)'; side = 'right';
+                pose('dormindo', 'is-sleeping');
+                later(() => { if (isNight()) sleepNight(); else wake(); }, Math.min(msUntilWake() + 500, 60000));
+            }
+            function wake() {
+                mode = 'day';
+                // Acorda com uma pausa pra espreguiçar (comendo) e volta a passear.
+                pose('comendo', 'is-eating');
+                later(walk, 3500);
+            }
+            if (reduce) { side = 'right'; cat.style.left = '72%'; pose('dormindo', 'is-sleeping'); return; }
+            const pauses = [['dormindo', 'is-sleeping', 6500], ['comendo', 'is-eating', 5200], ['bebendo', 'is-drinking', 5200]];
+            let pauseIdx = Math.floor(Math.random() * pauses.length);
+            function walk() {
+                if (isNight()) { sleepNight(); return; }
+                mode = 'day';
+                const pane = document.querySelector('[data-pane="visao"]');
+                if (document.hidden || (pane && pane.hidden)) { later(walk, 3000); return; }
+                const target = side === 'left' ? 'right' : 'left';
+                side = target;
+                pose('andando', 'is-walking'); startWalkFrames();
+                const secs = 6.5 + Math.random() * 2.5;
+                cat.style.transitionDuration = secs + 's';
+                cat.style.left = target === 'right' ? 'calc(96% - 86px)' : '4%';
+                later(pause, secs * 1000 + 250);
+            }
+            function pause() {
+                stopWalkFrames();
+                if (isNight()) { sleepNight(); return; }
+                const [name, cls, ms] = pauses[pauseIdx++ % pauses.length];
+                cat.style.transitionDuration = '.45s';
+                if (side === 'right') cat.style.left = name === 'dormindo' ? 'calc(96% - 112px)' : 'calc(96% - 86px)';
+                pose(name, cls);
+                later(walk, ms);
+            }
+            if (isNight()) {
+                cat.style.left = 'calc(96% - 112px)'; side = 'right';
+                sleepNight();
+            } else {
+                cat.style.left = '4%';
+                pose('andando', 'is-walking'); startWalkFrames();
+                later(walk, 900);
+            }
+        })();
+
 // ===== Modais padronizados: fechar com Esc ou tocando no fundo =====
         (function () {
             const casaModals = {
@@ -2170,7 +2559,8 @@
                 orderModal: () => closeOrderModal(),
                 orderFromPantryModal: () => closeOrderFromPantryModal(),
                 debtModal: () => closeDebtModal(),
-                aportePreviewModal: () => closeAportePreview(),
+                aporteModal: () => closeAporteModal(),
+                aportePreviewModal: () => { pendingAporte = null; document.getElementById('aportePreviewModal').classList.add('hidden'); },
                 spilloverReportModal: () => closeSpilloverReportModal(),
                 quickExpenseModal: () => closeQuickExpense()
             };

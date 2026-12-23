@@ -617,3 +617,160 @@ html.dark #houseGreeting,html.dark #houseGreeting[data-periodo]{
   background:linear-gradient(120deg,rgba(34,197,94,.26),rgba(21,128,61,.16) 55%,rgba(20,83,45,.10));
   border:1px solid rgba(74,222,128,.35);
   box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(187,247,208,.22)}
+
+
+/* ===== Relatórios: dashboard moderno (visual chefe verde/escuro) ===== */
+.report-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-radius:24px;color:#ecfdf5;
+  background:linear-gradient(125deg,#14532d 0%,#166534 55%,#15803d 100%);box-shadow:0 18px 38px -18px rgba(22,101,52,.65);position:relative;overflow:hidden}
+.report-hero::after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(74,222,128,.45),transparent 70%)}
+.report-hero-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#86efac}
+.report-hero-title{font-size:24px;font-weight:900;letter-spacing:-.02em;line-height:1.15;margin-top:2px}
+.report-hero-sub{font-size:12px;color:rgba(236,253,245,.8);margin-top:3px}
+.report-month-nav{display:flex;gap:8px;z-index:1}
+.report-month-nav button{width:38px;height:38px;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;
+  backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.22)}
+.report-month-nav button:disabled{opacity:.35}
+.report-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){.report-kpis{grid-template-columns:1fr 1fr}.report-kpi.is-net{grid-column:span 2}}
+.report-kpi{padding:16px;border-radius:22px;background:#fff;border:1px solid var(--casa-borda);box-shadow:var(--casa-sombra);
+  display:flex;flex-direction:column;gap:3px;animation:casaSobe .45s ease both}
+.report-kpi:nth-child(2){animation-delay:.06s}.report-kpi:nth-child(3){animation-delay:.12s}
+html.dark .report-kpi{background:#1e293b}
+.report-kpi-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+html.dark .report-kpi-label{color:#94a3b8}
+.report-kpi strong{font-size:23px;font-weight:900;letter-spacing:-.02em;color:#0f172a;font-variant-numeric:tabular-nums}
+html.dark .report-kpi strong{color:#f8fafc}
+.report-kpi.is-in strong{color:#16a34a}.report-kpi.is-out strong{color:#e11d48}
+.report-kpi.is-net{background:linear-gradient(130deg,#f0fdf4,#dcfce7);border-color:rgba(34,197,94,.35)}
+html.dark .report-kpi.is-net{background:linear-gradient(130deg,rgba(20,83,45,.55),rgba(30,41,59,.9))}
+.report-kpi.is-net.is-negative{background:linear-gradient(130deg,#fff1f2,#ffe4e6);border-color:rgba(244,63,94,.35)}
+html.dark .report-kpi.is-net.is-negative{background:linear-gradient(130deg,rgba(136,19,55,.5),rgba(30,41,59,.9))}
+.report-kpi.is-net.is-negative strong{color:#e11d48}
+.report-delta{font-size:10.5px;font-weight:700;color:#94a3b8}
+.report-delta.is-good{color:#16a34a}.report-delta.is-bad{color:#e11d48}
+@keyframes casaSobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.report-bar-row{margin-bottom:12px}
+.report-bar-row:last-child{margin-bottom:0}
+.report-bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:#475569;margin-bottom:5px}
+html.dark .report-bar-head{color:#cbd5e1}
+.report-bar-head strong{color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.dark .report-bar-head strong{color:#f8fafc}
+.report-bar-head small{color:#94a3b8;font-weight:700}
+.report-bar-track{height:10px;border-radius:999px;background:rgba(100,116,139,.14);overflow:hidden}
+.report-bar-fill{height:100%;width:0;border-radius:999px;animation:reportFill .8s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes reportFill{to{width:var(--w,0%)}}
+.report-drain{font-size:9.5px;font-weight:800;color:#e11d48;background:rgba(244,63,94,.1);padding:2px 7px;border-radius:999px;vertical-align:1px}
+.report-person{padding:12px;border-radius:18px;background:rgba(100,116,139,.06);margin-bottom:10px}
+.report-person:last-of-type{margin-bottom:0}
+.report-person-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;font-size:13px;color:#0f172a}
+html.dark .report-person-head{color:#f8fafc}
+.report-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;
+  background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px -6px rgba(22,163,74,.7)}
+.report-insights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:760px){.report-insights{grid-template-columns:1fr}}
+.report-insight{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:22px;background:#fff;border:1px solid var(--casa-borda);box-shadow:var(--casa-sombra)}
+html.dark .report-insight{background:#1e293b}
+.report-insight.is-wide{grid-column:1/-1}
+.report-insight-icon{font-size:22px;line-height:1}
+.report-insight-title{font-size:15px;font-weight:900;color:#0f172a;letter-spacing:-.01em}
+html.dark .report-insight-title{color:#f8fafc}
+.report-insight-sub{font-size:11.5px;color:#64748b;margin-top:2px}
+html.dark .report-insight-sub{color:#94a3b8}
+@media(prefers-reduced-motion:reduce){.report-kpi,.report-bar-fill{animation:none}.report-bar-fill{width:var(--w,0%)}}
+
+/* ===== Início limpo (teste-hard): saldo+fluxo num herói, aporte protagonista ===== */
+.home-pane{display:flex;flex-direction:column;gap:14px}
+.home-hero{position:relative;overflow:hidden;border-radius:26px;padding:20px;color:#ecfdf5;
+  background:linear-gradient(135deg,#15803d 0%,#16a34a 52%,#0f766e 100%);
+  box-shadow:0 20px 40px -20px rgba(21,128,61,.65)}
+.home-hero::after{content:"";position:absolute;right:-54px;top:-54px;width:170px;height:170px;border-radius:50%;
+  background:radial-gradient(circle,rgba(187,247,208,.5),transparent 70%);pointer-events:none}
+.home-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.home-hero-kicker{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#bbf7d0}
+.home-hero #totalBalance{font-size:2.7rem!important;line-height:1.05;font-weight:900;margin-top:2px}
+.home-hero-pig{flex:none;width:64px;height:64px;padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%;transition:transform .18s ease}
+.home-hero-pig img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25));pointer-events:none}
+.home-hero-pig:hover{transform:scale(1.06) rotate(-2deg)}
+.home-hero-pig:active{transform:scale(.94)}
+.home-hero-pig:focus-visible{outline:3px solid rgba(255,255,255,.85);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.home-hero-pig{transition:none}.home-hero-pig:hover{transform:none}}
+.home-hero-meta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;font-weight:700;color:#dcfce7;position:relative;z-index:1}
+.home-hero-dot{width:4px;height:4px;border-radius:50%;background:rgba(220,252,231,.7)}
+.home-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px;position:relative;z-index:1}
+.home-flow-item{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);border-radius:16px;
+  padding:9px 8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:0;overflow:hidden}
+.home-flow-item span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.04em;white-space:nowrap;text-transform:uppercase;color:#bbf7d0}
+.home-flow-item strong{display:block;margin-top:2px;font-size:clamp(11px,3.35vw,14.5px);letter-spacing:-.02em;font-weight:900;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-flow-item strong.is-in{color:#fff}
+.home-flow-item strong.is-out{color:#fecdd3}
+.home-flow-month{margin-top:9px;font-size:10.5px;font-weight:600;color:rgba(220,252,231,.85);text-align:right;position:relative;z-index:1}
+@media(max-width:430px){.home-hero{padding:18px 16px}.home-flow{gap:5px}.home-flow-item{padding:8px 6px;border-radius:14px}.home-flow-item strong{font-size:clamp(10.5px,3.25vw,13px)}}
+@media(max-width:380px){.home-hero #totalBalance{font-size:2.3rem!important}}
+
+.home-aporte{border-radius:24px!important}
+.home-aporte-help{margin-top:6px}
+.home-aporte-help summary{font-size:11px;font-weight:700;color:#16a34a;cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px}
+.home-aporte-help summary::-webkit-details-marker{display:none}
+.home-aporte-help summary::after{content:"▾";font-size:10px;transition:transform .18s ease}
+.home-aporte-help[open] summary::after{transform:rotate(180deg)}
+html.dark .home-aporte-help summary{color:#4ade80}
+.home-aporte-help p{font-size:11.5px;line-height:1.55;color:#64748b;margin-top:6px}
+html.dark .home-aporte-help p{color:#94a3b8}
+.home-aporte form input{min-height:44px;border-radius:14px!important}
+.home-aporte form button[type="submit"]{min-height:44px;border-radius:14px!important;font-size:13px!important}
+
+.home-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media(max-width:520px){.home-duo{grid-template-columns:1fr}}
+.home-mini{border-radius:22px;padding:16px}
+.home-mini-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;
+  display:inline-flex;align-items:center;gap:6px}
+.home-flow-item strong.is-net-negative{color:#fecdd3}
+
+/* ===== Frase da Luna + aporte flutuante (teste-hard) ===== */
+.house-phrase{margin-top:12px;padding:12px 14px;border-radius:18px;position:relative;z-index:1;
+  background:rgba(255,255,255,.55);border:1px solid rgba(74,222,128,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
+html.dark .house-phrase{background:rgba(15,23,42,.38);border-color:rgba(74,222,128,.28);box-shadow:none}
+.house-phrase-label{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#15803d;margin-bottom:4px}
+html.dark .house-phrase-label{color:#86efac}
+#housePhraseText{font-size:1rem;line-height:1.55;font-weight:650;color:#14532d}
+html.dark #housePhraseText{color:#dcfce7}
+
+.aporte-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:45;
+  display:inline-flex;align-items:center;gap:8px;min-height:54px;padding:0 20px;border:0;border-radius:999px;
+  color:#fff;font-size:14px;font-weight:900;letter-spacing:-.01em;cursor:pointer;
+  background:linear-gradient(135deg,#22c55e,#15803d);
+  box-shadow:0 18px 34px -14px rgba(21,128,61,.75),inset 0 1px 0 rgba(255,255,255,.35)}
+.aporte-fab i{color:#fde68a;font-size:16px}
+.aporte-fab[hidden]{display:none}
+@media(hover:hover){.aporte-fab:hover{transform:translateY(-2px)}}
+.aporte-fab:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.aporte-fab{transition:none}}
+
+/* Modal do aporte no mesmo padrão dos outros */
+#aporteModal{padding:16px}
+#aporteModal>div{border-radius:24px!important;max-height:calc(100dvh - 32px);overflow-y:auto;
+  box-shadow:0 24px 60px -20px rgba(15,23,42,.45)!important}
+#aporteModal>div>div:first-child{padding:18px 20px!important}
+#aporteModal h3{font-size:16px!important;font-weight:800!important;letter-spacing:-.01em}
+#aporteModal form{padding:20px!important}
+#aporteModal input{min-height:48px;border-radius:14px!important}
+#aporteModal form>div:last-child button{min-height:44px;border-radius:14px!important;font-size:13px!important;font-weight:700!important}
+
+/* ===== Gato laranja passeando na saudação (teste-hard) ===== */
+.home-pane{margin-top:48px}
+#houseGreeting{overflow:visible}
+.house-cat{position:absolute;left:4%;bottom:calc(100% - 16px);z-index:3;width:95px;height:76px;
+  pointer-events:none;transition:left 7s linear;filter:drop-shadow(0 8px 10px rgba(15,23,42,.28))}
+.house-cat img{width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block}
+.house-cat.is-flipped img{transform:scaleX(-1)}
+.house-cat.is-sleeping{width:112px}
+.house-cat.is-sleeping img{animation:catBreath 2.8s ease-in-out infinite;transform-origin:50% 100%}
+.house-cat.is-eating img,.house-cat.is-drinking img{animation:catNibble 1.15s ease-in-out infinite;transform-origin:50% 100%}
+#houseCatZzz{position:absolute;right:-16px;top:-8px;font-size:18px;animation:catZzz 2.2s ease-in-out infinite}
+@keyframes catBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.025,1.04)}}
+@keyframes catNibble{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg) translateY(1px)}}
+@keyframes catZzz{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(-6px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.house-cat{transition:none}.house-cat img,#houseCatZzz{animation:none!important}}

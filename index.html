@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=30"></script>
+    <script src="js/tailwind-config.js?v=38"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=30">
+    <link rel="stylesheet" href="css/app.css?v=38">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -121,20 +121,49 @@
             <div class="finance-tab-panes space-y-5">
 
                 <!-- PANE 1: VISÃO GERAL -->
-                <section class="finance-pane active space-y-4" data-pane="visao" aria-label="Visão geral">
+                <section class="finance-pane active home-pane" data-pane="visao" aria-label="Visão geral">
                     <div id="houseGreeting" class="px-1 pt-1">
+                        <div id="houseCat" class="house-cat" aria-hidden="true"><img id="houseCatImg" alt=""><span id="houseCatZzz" hidden>💤</span></div>
                         <h2 id="houseGreetingTitle" class="text-xl font-extrabold text-slate-800 dark:text-white">Olá!</h2>
                         <p id="houseGreetingSub" class="text-xs text-slate-500 dark:text-slate-400">O dinheiro da casa em dia.</p>
                         <div id="houseWeather" class="house-weather" hidden aria-live="polite"></div>
+                        <div id="housePhrase" class="house-phrase" aria-live="polite">
+                            <span class="house-phrase-label">💬 Frase da Luna</span>
+                            <p id="housePhraseText">🍰🐈 “A vida é curta: coma o bolo, tire a soneca e, se perguntarem, culpe o gato.” 😂✨</p>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button onclick="quickDeposit()" class="py-4 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
-                            <i class="fa-solid fa-circle-plus text-xl"></i> Entrada
-                        </button>
-                        <button onclick="openQuickExpense()" class="py-4 px-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 font-extrabold text-base">
-                            <i class="fa-solid fa-circle-minus text-xl"></i> Gasto
-                        </button>
+
+                    <!-- Herói: saldo + fluxo do mês num card só (sem botões Entrada/Gasto) -->
+                    <div class="home-hero">
+                        <div class="home-hero-top">
+                            <div>
+                                <p class="home-hero-kicker">Saldo total acumulado</p>
+                                <h2 id="totalBalance">R$ 0,00</h2>
+                            </div>
+                            <button type="button" id="pigPrivacyBtn" class="home-hero-pig" onclick="toggleValuesPrivacy()" aria-pressed="false" title="Esconder valores" aria-label="Esconder valores"><img id="pigPrivacyImg" alt=""></button>
+                        </div>
+                        <div class="home-hero-meta">
+                            <span id="boxCountText">0 Caixas ativas</span>
+                            <span class="home-hero-dot" aria-hidden="true"></span>
+                            <span id="completedBoxesCountText">0/0 Metas Atingidas</span>
+                        </div>
+                        <div class="home-flow" aria-label="Fluxo do mês">
+                            <div class="home-flow-item">
+                                <span>Entradas</span>
+                                <strong id="monthDeposits" class="is-in">R$ 0,00</strong>
+                            </div>
+                            <div class="home-flow-item">
+                                <span>Saídas</span>
+                                <strong id="monthWithdrawals" class="is-out">R$ 0,00</strong>
+                            </div>
+                            <div class="home-flow-item">
+                                <span>Líquido</span>
+                                <strong id="monthNet">R$ 0,00</strong>
+                            </div>
+                        </div>
+                        <p class="home-flow-month">Fluxo de <span id="monthLabel">mês atual</span></p>
                     </div>
+
                     <div id="alertsCard" class="hidden bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4">
                         <h3 class="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300 flex items-center gap-2 mb-2">
                             <i class="fa-solid fa-bell"></i> Precisa de atenção
@@ -142,92 +171,15 @@
                         <div id="alertsList" class="space-y-1.5 text-xs"></div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div class="bg-gradient-to-br from-brand-600 to-emerald-800 text-white p-5 rounded-2xl shadow-md relative overflow-hidden flex flex-col justify-between">
-                            <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold"><i class="fa-solid fa-piggy-bank"></i></div>
-                            <div>
-                                <p class="text-emerald-100 text-[11px] font-semibold uppercase tracking-wider">Saldo Total Acumulado</p>
-                                <h2 id="totalBalance" class="text-3xl font-extrabold mt-1">R$ 0,00</h2>
-                            </div>
-                            <div class="mt-4 flex items-center justify-between text-xs text-emerald-100 bg-white/10 px-3 py-1.5 rounded-xl backdrop-blur-sm">
-                                <span id="boxCountText">0 Caixas ativas</span>
-                                <span id="completedBoxesCountText">0/0 Metas Atingidas</span>
-                            </div>
+                    <!-- Despensa continua no início; aporte mora no botão flutuante -->
+                    <div class="home-mini bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <span class="home-mini-label"><i class="fa-solid fa-basket-shopping text-amber-500"></i> Despensa</span>
+                        <div id="pantryAlertsSummary" class="my-2 space-y-1">
+                            <p class="text-xs text-slate-400 italic">Nenhum item em falta.</p>
                         </div>
-
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
-                            <div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-xs font-semibold uppercase text-slate-400">Alocação de Porcentagem</span>
-                                    <span id="pctStatusBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">100%</span>
-                                </div>
-                                <div class="flex items-baseline gap-2 mt-2">
-                                    <h3 id="totalPercentageText" class="text-2xl font-extrabold text-slate-800 dark:text-white">100%</h3>
-                                    <span class="text-xs text-slate-500">das porcentagens</span>
-                                </div>
-                            </div>
-                            <div class="mt-3">
-                                <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                                    <div id="pctProgressBar" class="bg-brand-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
-                                </div>
-                                <p id="pctWarningText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-                                    <i class="fa-solid fa-circle-check text-emerald-500"></i> Distribuição perfeita (100%)
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400 flex items-center gap-2">
-                                    <i class="fa-solid fa-basket-shopping text-amber-500"></i> Status da Despensa
-                                </h3>
-                            </div>
-                            <div id="pantryAlertsSummary" class="my-2 space-y-1">
-                                <p class="text-xs text-slate-400 italic">Nenhum item em falta.</p>
-                            </div>
-                            <button onclick="switchTab('despensa')" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition-all">
-                                Gerenciar Despensa
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2 mb-3">
-                                    <i class="fa-solid fa-bolt text-amber-500"></i> Aporte Global Inteligente
-                                </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Marque quais caixinhas entram neste aporte. A porcentagem redistribui só entre as marcadas, em reais inteiros; os quebrados vão sempre para a Reserva — mesmo desmarcada, ela recebe só os quebrados.</p>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Caixinhas deste aporte</span>
-                                    <span class="flex gap-2">
-                                        <button type="button" onclick="setAporteSelection(true)" class="text-[11px] font-bold text-brand-600 dark:text-brand-300">Marcar todas</button>
-                                        <button type="button" onclick="setAporteSelection(false)" class="text-[11px] font-bold text-slate-400">Desmarcar todas</button>
-                                    </span>
-                                </div>
-                                <div id="aporteBoxSelection" class="flex flex-wrap gap-1.5 mb-3"></div>
-                            </div>
-                            <form onsubmit="handleGlobalDeposit(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                                <div class="sm:col-span-3 relative">
-                                    <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-bold">R$</span>
-                                    <input type="number" step="0.01" min="0.01" id="globalDepositInput" placeholder="0,00" required
-                                        class="w-full pl-10 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-800 dark:text-white text-xs font-semibold">
-                                </div>
-                                <button type="submit" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-eye"></i> Pré-visualizar
-                                </button>
-                            </form>
-                        </div>
-
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">Fluxo do Mês</h3>
-                            <div class="space-y-1.5 text-xs">
-                                <div class="flex justify-between items-center"><span class="text-slate-500">Entradas:</span> <strong id="monthDeposits" class="text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
-                                <div class="flex justify-between items-center"><span class="text-slate-500">Saídas:</span> <strong id="monthWithdrawals" class="text-rose-600 dark:text-rose-400">R$ 0,00</strong></div>
-                                <div class="flex justify-between items-center pt-1.5 border-t border-slate-100 dark:border-slate-700"><span class="text-slate-500">Líquido:</span> <strong id="monthNet" class="text-slate-800 dark:text-white">R$ 0,00</strong></div>
-                            </div>
-                            <span id="monthLabel" class="text-[10px] text-slate-400 mt-2 block text-right">Mês atual</span>
-                        </div>
+                        <button onclick="switchTab('despensa')" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition-all">
+                            Gerenciar Despensa
+                        </button>
                     </div>
                 </section>
 
@@ -348,6 +300,45 @@
 
                 <!-- PANE 6: RELATÓRIOS & GRÁFICOS -->
                 <section class="finance-pane space-y-4" data-pane="relatorios" aria-label="Relatórios e Gráficos" hidden>
+                    <div class="report-hero">
+                        <div>
+                            <p class="report-hero-kicker">📊 O mês da casa</p>
+                            <h3 id="reportMonthLabel" class="report-hero-title">—</h3>
+                            <p id="reportHeroSub" class="report-hero-sub">Entrou, saiu e sobrou — sem enfeite.</p>
+                        </div>
+                        <div class="report-month-nav">
+                            <button type="button" onclick="moveReportMonth(-1)" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button type="button" id="reportNextMonthBtn" onclick="moveReportMonth(1)" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <div id="reportKpis" class="report-kpis"></div>
+
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-brand-500"></i> Evolução do total guardado
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mb-3">Dia a dia do mês, pelo histórico de movimentações.</p>
+                        <div class="relative h-52"><canvas id="evolutionChart"></canvas></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-arrow-trend-down text-rose-500"></i> Pra onde foi — gasto por caixinha
+                            </h3>
+                            <div id="reportByBox"></div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-people-roof text-brand-500"></i> Quem aportou, quem gastou
+                            </h3>
+                            <div id="reportByPerson"></div>
+                        </div>
+                    </div>
+
+                    <div id="reportInsights" class="report-insights"></div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                             <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-4 flex items-center gap-2">
@@ -359,28 +350,33 @@
                                     <i class="fa-solid fa-chart-area text-3xl mb-1 block opacity-40"></i> Sem saldos para exibir
                                 </div>
                             </div>
+                            <div id="chartLegendValues" class="mt-3 space-y-1.5"></div>
                         </div>
                         <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
                             <div>
                                 <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
-                                    <i class="fa-solid fa-file-invoice-dollar text-brand-500"></i> Indicadores de Desempenho
+                                    <i class="fa-solid fa-share-nodes text-brand-500"></i> Levar o relatório
                                 </h3>
-                                <div class="space-y-2.5 text-xs" id="financialMetricsList"></div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Resumo do mês pra compartilhar, planilha do histórico ou backup completo da casa.</p>
+                                <button onclick="shareReport()" class="w-full py-3 px-3 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-md shadow-brand-600/25">
+                                    <i class="fa-solid fa-share-nodes"></i> Compartilhar resumo do mês
+                                </button>
+                                <div class="mt-2 grid grid-cols-2 gap-2">
+                                    <button onclick="exportBackupCSV()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-file-csv text-emerald-600"></i> Backup planilha
+                                    </button>
+                                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-file-arrow-down text-brand-600"></i> Backup completo
+                                    </button>
+                                </div>
                             </div>
                             <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center text-xs text-slate-400">
                                 <span>Atualizado em tempo real</span>
                                 <button onclick="loadFromSupabase()" class="text-brand-600 dark:text-brand-400 font-bold hover:underline">Atualizar</button>
                             </div>
-                            <div class="mt-3 grid grid-cols-2 gap-2">
-                                <button onclick="exportBackupCSV()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-file-csv text-emerald-600"></i> Backup planilha
-                                </button>
-                                <button onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-file-arrow-down text-brand-600"></i> Backup completo
-                                </button>
-                            </div>
                         </div>
                     </div>
+                    <p class="text-[11px] text-slate-400 px-1">Comparação com o mês passado usa o histórico registrado — se o app começou no meio do mês, o mês anterior pode estar incompleto.</p>
                 </section>
 
                 <!-- PANE 7: HISTÓRICO -->
@@ -528,7 +524,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição</label>
+                    <label id="txDescLabel" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição</label>
                     <input type="text" id="txDescInput" placeholder="Ex: Compra..."
                         class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 text-slate-800 dark:text-white text-xs">
                 </div>
@@ -704,6 +700,57 @@
         </div>
     </div>
 
+    <!-- Botão flutuante do aporte: só na Visão Geral -->
+    <button id="aporteFab" type="button" onclick="openAporteModal()" class="aporte-fab" aria-label="Novo aporte">
+        <i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Aporte</span>
+    </button>
+
+    <!-- Modal: Aporte Global Inteligente -->
+    <div id="aporteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-brand-50 dark:bg-brand-950/30">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-500 text-xl"></i>
+                    <div>
+                        <h3 class="font-bold text-slate-800 dark:text-white text-base leading-tight">Aporte Global Inteligente</h3>
+                        <p class="text-xs text-brand-700 dark:text-brand-300">Valor e caixinhas, tudo aqui dentro</p>
+                    </div>
+                </div>
+                <button onclick="closeAporteModal()" class="text-slate-400 hover:text-slate-600" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleGlobalDeposit(event)" class="p-5 space-y-4">
+                <div>
+                    <label for="globalDepositInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Quanto vai aportar?</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-3 text-slate-400 text-sm font-bold">R$</span>
+                        <input type="number" step="0.01" min="0.01" id="globalDepositInput" placeholder="0,00" required inputmode="decimal"
+                            class="w-full pl-10 pr-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-800 dark:text-white text-base font-bold">
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Caixinhas deste aporte</span>
+                        <span class="flex gap-2">
+                            <button type="button" onclick="setAporteSelection(true)" class="text-[11px] font-bold text-brand-600 dark:text-brand-300">Marcar todas</button>
+                            <button type="button" onclick="setAporteSelection(false)" class="text-[11px] font-bold text-slate-400">Desmarcar todas</button>
+                        </span>
+                    </div>
+                    <div id="aporteBoxSelection" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <details class="home-aporte-help">
+                    <summary>Como funciona</summary>
+                    <p>Marque quais caixinhas entram neste aporte. A porcentagem redistribui só entre as marcadas, em reais inteiros; os quebrados vão sempre para a Reserva — mesmo desmarcada, ela recebe só os quebrados.</p>
+                </details>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeAporteModal()" class="w-1/2 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs">Cancelar</button>
+                    <button type="submit" class="w-1/2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-eye"></i> Pré-visualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal: Prévia do Aporte -->
     <div id="aportePreviewModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-700">
@@ -791,8 +838,8 @@
                         class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm font-semibold">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição (opcional)</label>
-                    <input type="text" id="quickExpenseDesc" placeholder="Ex: Mercado, farmácia..."
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Pra onde foi? <span class="text-rose-500">(obrigatório)</span></label>
+                    <input type="text" id="quickExpenseDesc" required minlength="3" placeholder="Ex: Mercado, farmácia..."
                         class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-rose-500 focus:outline-none text-slate-800 dark:text-white text-sm">
                 </div>
                 <div id="quickExpenseReceiptWrap" class="hidden">
@@ -829,8 +876,10 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=30"></script>
-    <script src="js/app.js?v=30"></script>
-    <script src="js/pwa.js?v=30"></script>
+    <script src="js/config.js?v=38"></script>
+    <script src="js/cat.js?v=38"></script>
+    <script src="js/pig.js?v=38"></script>
+    <script src="js/app.js?v=38"></script>
+    <script src="js/pwa.js?v=38"></script>
 </body>
 </html>
