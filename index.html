@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=39"></script>
+    <script src="js/tailwind-config.js?v=41"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=39">
+    <link rel="stylesheet" href="css/app.css?v=41">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -70,11 +70,11 @@
             <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all" data-tab="despensa" aria-selected="false">
                 <i class="fa-solid fa-basket-shopping text-base w-5 text-center shrink-0"></i><span class="sidebar-label truncate">Despensa & Mantimentos</span>
             </button>
-            <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all relative" data-tab="pedidos" aria-selected="false">
+            <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all relative hidden" data-tab="pedidos" aria-selected="false" hidden>
                 <i class="fa-solid fa-bell text-base w-5 text-center shrink-0 text-amber-500"></i><span class="sidebar-label truncate">Pedidos & Urgências</span>
                 <span id="sidebarBadgePedidos" class="hidden absolute right-2 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-rose-500 text-white">0</span>
             </button>
-            <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all" data-tab="dividas" aria-selected="false">
+            <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all hidden" data-tab="dividas" aria-selected="false" hidden>
                 <i class="fa-solid fa-file-invoice-dollar text-base w-5 text-center shrink-0 text-rose-500"></i><span class="sidebar-label truncate">Dívidas Pendentes</span>
             </button>
             <button type="button" class="finance-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-semibold text-xs transition-all" data-tab="relatorios" aria-selected="false">
@@ -876,10 +876,10 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=39"></script>
-    <script src="js/cat.js?v=39"></script>
-    <script src="js/pig.js?v=39"></script>
-    <script src="js/app.js?v=39"></script>
-    <script src="js/pwa.js?v=39"></script>
+    <script src="js/config.js?v=41"></script>
+    <script src="js/cat.js?v=41"></script>
+    <script src="js/pig.js?v=41"></script>
+    <script src="js/app.js?v=41"></script>
+    <script src="js/pwa.js?v=41"></script>
 </body>
 </html>
