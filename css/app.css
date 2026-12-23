@@ -777,3 +777,99 @@ html.dark #housePhraseText{color:#dcfce7}
 @media(prefers-reduced-motion:reduce){.house-cat{transition:none}.house-cat img,#houseCatZzz{animation:none!important}}
 /* Fail-closed: aba oculta some de verdade (Tailwind .flex anulava o [hidden]) */
 .finance-tab[hidden]{display:none!important}
+
+/* ===== Módulo da Clementina (teste-hard) ===== */
+.clementina-pane{display:flex;flex-direction:column;gap:14px}
+.clem-hero{display:flex;justify-content:space-between;gap:14px;align-items:stretch;padding:20px;border-radius:26px;color:#fff7ed;
+  background:linear-gradient(130deg,#7c2d12 0%,#c2410c 52%,#ea580c 100%);box-shadow:0 20px 40px -20px rgba(194,65,12,.65);position:relative;overflow:hidden}
+.clem-hero::after{content:"🏍️";position:absolute;right:110px;bottom:-18px;font-size:92px;opacity:.16;transform:rotate(-6deg)}
+.clem-kicker{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#fed7aa}
+.clem-hero h2{font-size:34px;font-weight:900;letter-spacing:-.03em;line-height:1.05}
+.clem-hero-main p:last-child{font-size:12.5px;color:rgba(255,247,237,.86);max-width:430px;margin-top:5px}
+.clem-hero-balance{position:relative;z-index:1;min-width:150px;border-radius:20px;padding:14px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:3px}
+.clem-hero-balance span{font-size:10.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#fed7aa}
+.clem-hero-balance strong{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.clem-hero-balance button{margin-top:auto;padding:9px 12px;border:0;border-radius:13px;background:#fff;color:#9a3412;font-size:12px;font-weight:900;cursor:pointer}
+@media(max-width:560px){.clem-hero{flex-direction:column}.clem-hero-balance{min-width:0}.clem-hero::after{right:8px}}
+.clem-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:820px){.clem-kpis{grid-template-columns:1fr 1fr}}
+.clem-kpi{padding:15px;border-radius:20px;background:#fff;border:1px solid rgba(234,88,12,.16);box-shadow:var(--casa-sombra);display:flex;flex-direction:column;gap:2px}
+html.dark .clem-kpi{background:#1e293b}
+.clem-kpi span{font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+.clem-kpi strong{font-size:20px;font-weight:900;letter-spacing:-.02em;color:#0f172a;font-variant-numeric:tabular-nums}
+html.dark .clem-kpi strong{color:#f8fafc}
+.clem-kpi small{font-size:11px;color:#64748b}
+html.dark .clem-kpi small{color:#94a3b8}
+.clem-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:820px){.clem-grid{grid-template-columns:1fr}}
+.clem-card{padding:18px;border-radius:24px;background:#fff;border:1px solid rgba(234,88,12,.15);box-shadow:var(--casa-sombra)}
+html.dark .clem-card{background:#1e293b}
+.clem-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.clem-card-head h3{font-size:15px;font-weight:900;color:#0f172a}
+html.dark .clem-card-head h3{color:#f8fafc}
+.clem-card-head p{font-size:11.5px;color:#64748b;margin-top:2px}
+html.dark .clem-card-head p{color:#94a3b8}
+.clem-card-head>strong{font-size:17px;font-weight:900;color:#ea580c;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clem-price-card{background:linear-gradient(145deg,#fff7ed,#fff);border-color:rgba(234,88,12,.3)}
+html.dark .clem-price-card{background:linear-gradient(145deg,rgba(124,45,18,.45),#1e293b)}
+.clem-primary{padding:10px 14px;border:0;border-radius:14px;background:#ea580c;color:#fff;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;
+  box-shadow:0 12px 24px -14px rgba(234,88,12,.75)}
+.clem-primary:hover{background:#c2410c}
+.clem-wide{width:100%;margin-top:12px}
+.clem-inline-form{display:flex;gap:8px;align-items:end}
+.clem-inline-form label{flex:1}
+.clem-inline-form button{padding:11px 14px;border:0;border-radius:14px;background:#ea580c;color:#fff;font-size:12px;font-weight:900;cursor:pointer}
+.clem-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clem-form-grid .clem-primary{grid-column:1/-1}
+.clem-span-2{grid-column:1/-1}
+.clem-card label{font-size:11.5px;font-weight:800;color:#475569;display:block}
+html.dark .clem-card label{color:#cbd5e1}
+.clem-card input{width:100%;margin-top:5px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:650}
+html.dark .clem-card input{background:#0f172a;border-color:#334155;color:#f8fafc}
+.clem-note{font-size:11.5px;color:#64748b;margin-top:10px}
+html.dark .clem-note{color:#94a3b8}
+.clem-alert-box{padding:13px 15px;border-radius:18px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;display:flex;flex-direction:column;gap:5px}
+html.dark .clem-alert-box{background:rgba(120,53,15,.32);border-color:rgba(245,158,11,.4);color:#fde68a}
+.clem-forecast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:760px){.clem-forecast-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){.clem-forecast-grid{grid-template-columns:1fr}}
+.clem-forecast-grid>div{padding:13px;border-radius:17px;background:rgba(234,88,12,.06);border:1px solid rgba(234,88,12,.12);display:flex;flex-direction:column;gap:2px}
+.clem-forecast-grid span{font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8}
+.clem-forecast-grid strong{font-size:17px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums}
+html.dark .clem-forecast-grid strong{color:#f8fafc}
+.clem-forecast-grid small{font-size:11px;color:#64748b}
+html.dark .clem-forecast-grid small{color:#94a3b8}
+.clem-list{display:flex;flex-direction:column}
+.clem-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid #eef2f7}
+html.dark .clem-row{border-bottom-color:#273549}
+.clem-row:last-child{border-bottom:0}
+.clem-row strong{font-size:13px;color:#1e293b}
+html.dark .clem-row strong{color:#f1f5f9}
+.clem-row small{display:block;font-size:11px;color:#94a3b8;margin-top:2px}
+.clem-row.is-cancelled{opacity:.55}
+.clem-row.is-cancelled strong{text-decoration:line-through}
+.clem-row.is-done strong{text-decoration:line-through;color:#64748b}
+.clem-row-side{display:flex;align-items:center;gap:8px;text-align:right}
+.clem-row-side button,.clem-icon-btn{width:30px;height:30px;border:0;border-radius:10px;background:rgba(234,88,12,.09);color:#c2410c;cursor:pointer;flex:none}
+.clem-empty-line{font-size:12px;color:#94a3b8;padding:8px 0}
+.clem-problem-form{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px}
+.clem-problem-check{display:flex!important;align-items:flex-start;gap:10px;cursor:pointer;flex:1;min-width:0}
+.clem-problem-check input{width:19px!important;height:19px;margin-top:1px!important;accent-color:#ea580c;flex:none}
+.clem-checklist{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.clem-check-group h4{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#ea580c;margin:8px 0 7px}
+.clem-check{display:flex!important;align-items:center;gap:9px;padding:9px 11px;border-radius:13px;background:rgba(100,116,139,.06);cursor:pointer}
+.clem-check input{width:18px!important;height:18px;margin:0!important;accent-color:#ea580c;flex:none}
+.clem-check span{font-size:12.5px;font-weight:700;color:#334155}
+html.dark .clem-check span{color:#e2e8f0}
+.clem-preview{padding:12px;border-radius:15px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:12.5px;line-height:1.55}
+html.dark .clem-preview{background:rgba(124,45,18,.3);border-color:rgba(234,88,12,.4);color:#ffedd5}
+.clem-preview.is-warning{background:#fff1f2;border-color:#fecdd3;color:#881337}
+html.dark .clem-preview.is-warning{background:rgba(136,19,55,.32);border-color:rgba(244,63,94,.4);color:#ffe4e6}
+#clemDepositModal,#clemFuelModal,#clemMaintenanceModal{padding:16px}
+#clemDepositModal>div,#clemFuelModal>div,#clemMaintenanceModal>div{border-radius:24px!important;max-height:calc(100dvh - 32px);overflow-y:auto;
+  box-shadow:0 24px 60px -20px rgba(15,23,42,.45)!important}
+#clemDepositModal input,#clemFuelModal input,#clemMaintenanceModal input{min-height:44px;border-radius:14px!important}
+#clemDepositModal form>div:last-child button,#clemFuelModal form>div:last-child button,
+#clemMaintenanceModal form>div:last-child button{min-height:44px;border-radius:14px!important;font-size:13px!important;font-weight:700!important}
+#clemFuelSubmit:disabled,#clemMaintenanceSubmit:disabled{opacity:.45;cursor:not-allowed}
