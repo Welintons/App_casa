@@ -606,3 +606,14 @@ html.dark .aporte-live-track{background:#1e293b}
 @media(prefers-reduced-motion:reduce){
   .box-live-base,.box-live-change,.aporte-live-fill{transition:none}
 }
+
+/* Saudação verdinha transparente — glass verde clarinho (teste-hard) */
+#houseGreeting,#houseGreeting[data-periodo]{
+  background:linear-gradient(120deg,rgba(187,247,208,.50),rgba(220,252,231,.28) 55%,rgba(240,253,244,.18));
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  border:1px solid rgba(74,222,128,.45);
+  box-shadow:0 10px 28px rgba(22,163,74,.14),inset 0 1px 0 rgba(255,255,255,.65)}
+html.dark #houseGreeting,html.dark #houseGreeting[data-periodo]{
+  background:linear-gradient(120deg,rgba(34,197,94,.26),rgba(21,128,61,.16) 55%,rgba(20,83,45,.10));
+  border:1px solid rgba(74,222,128,.35);
+  box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(187,247,208,.22)}
