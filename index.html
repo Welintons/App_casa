@@ -14,7 +14,7 @@
     <title>Pé-de-Meia — o dinheiro da casa em dia</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js?v=17"></script>
+    <script src="js/tailwind-config.js?v=18"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
@@ -36,7 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=17">
+    <link rel="stylesheet" href="css/app.css?v=18">
 </head>
 <body class="h-full flex flex-col md:flex-row text-slate-800 dark:text-slate-100 dark:bg-slate-900 transition-colors duration-200 overflow-x-hidden">
 
@@ -104,12 +104,6 @@
                 <div class="flex items-center gap-2">
                     <button onclick="installApp()" id="installAppBtn" title="Instalar o app no celular" class="hidden py-2 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white rounded-xl transition-all font-bold items-center gap-1.5 text-xs shadow-sm">
                         <i class="fa-solid fa-download text-base"></i> <span class="hidden sm:inline">Instalar app</span>
-                    </button>
-                    <button onclick="triggerTelegramReport()" id="btnTelegramReport" title="Disparar Relatório no Telegram" class="py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition-all font-bold flex items-center gap-1.5 text-xs shadow-sm">
-                        <i class="fa-brands fa-telegram text-base"></i> <span class="hidden sm:inline">Receber Relatório</span>
-                    </button>
-                    <button onclick="openConfigModal()" title="Configurar Supabase" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-brand-600 dark:text-brand-400 transition-all font-bold flex items-center gap-1.5 text-xs">
-                        <i class="fa-solid fa-gear text-base"></i> <span class="hidden sm:inline">Supabase</span>
                     </button>
                     <button onclick="logoutApp()" id="logoutBtn" title="Sair" class="hidden p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-all">
                         <i class="fa-solid fa-right-from-bracket"></i>
@@ -301,7 +295,7 @@
                             <h2 class="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
                                 <i class="fa-solid fa-bell text-amber-500"></i> Central de Pedidos & Urgências (Família)
                             </h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Solicite itens em falta com prioridade e envie alertas diretos no Telegram</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Solicite itens em falta com prioridade pra família</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <button onclick="openOrderModalFromPantry()" class="py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-sm">
@@ -841,8 +835,8 @@
         </div>
     </div>
 
-    <script src="js/config.js?v=17"></script>
-    <script src="js/app.js?v=17"></script>
-    <script src="js/pwa.js?v=17"></script>
+    <script src="js/config.js?v=18"></script>
+    <script src="js/app.js?v=18"></script>
+    <script src="js/pwa.js?v=18"></script>
 </body>
 </html>
