@@ -75,10 +75,21 @@
         function renderGreeting() {
             const title = document.getElementById('houseGreetingTitle');
             if (!title) return;
-            const hour = new Date().getHours();
-            const hello = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+            const now = new Date();
+            const hour = now.getHours();
+            const hello = hour < 5 ? 'Boa madrugada' : hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+            const emoji = hour < 5 ? '🌙' : hour < 12 ? '☀️' : (hour < 18 ? '🌤️' : '🌙');
             const name = displayUserName(currentUserEmail, currentUserId);
-            title.innerText = name ? `${hello}, ${name}!` : `${hello}!`;
+            title.innerText = name ? `${emoji} ${hello}, ${name}!` : `${emoji} ${hello}!`;
+            const sub = document.getElementById('houseGreetingSub');
+            if (sub) {
+                const data = dayjs(now).format('dddd, DD [de] MMMM');
+                sub.innerText = `${data.charAt(0).toUpperCase() + data.slice(1)} · o dinheiro da casa em dia. 💚`;
+            }
+        }
+
+        function casaEmpty(emoji, titulo, texto, botaoHtml) {
+            return `<div class="casa-empty"><span class="casa-empty-emoji">${emoji}</span><h4>${titulo}</h4><p>${texto}</p>${botaoHtml || ''}</div>`;
         }
 
         function formatPantryUpdated(item) {
@@ -463,13 +474,7 @@
         function renderBoxes() {
             const container = document.getElementById('boxesContainer');
             if (appState.boxes.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-box-open text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhuma caixa cadastrada</p>
-                        <button onclick="openBoxModal()" class="mt-2 text-xs text-brand-600 font-bold hover:underline">+ Criar primeira caixa</button>
-                    </div>
-                `;
+                container.innerHTML = casaEmpty('🐷', 'Nenhuma caixinha ainda', 'Crie a primeira e comece a guardar pra casa.', '<button onclick="openBoxModal()">+ Criar primeira caixa</button>');
                 return;
             }
 
@@ -576,12 +581,7 @@
             else if (currentOrderFilter === 'bought') filteredOrders = appState.orders.filter(o => o.status === 'bought');
 
             if (filteredOrders.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-bell-slash text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhum pedido encontrado nesta categoria</p>
-                    </div>
-                `;
+                container.innerHTML = casaEmpty('🛒', 'Nenhum pedido por aqui', 'Quando alguém pedir algo pra casa, aparece nesta lista.');
                 return;
             }
 
@@ -777,13 +777,7 @@
             document.getElementById('totalDebtPaid').innerText = formatBRL(totalPaid);
 
             if (appState.debts.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                        <i class="fa-solid fa-file-invoice-dollar text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                        <p class="text-slate-500 text-xs font-medium">Nenhuma dívida cadastrada</p>
-                        <button onclick="openDebtModal()" class="mt-2 text-xs text-rose-600 font-bold hover:underline">+ Adicionar primeira dívida</button>
-                    </div>
-                `;
+                container.innerHTML = casaEmpty('🎉', 'Nenhuma dívida cadastrada', 'Casa sem conta pendente é casa tranquila.', '<button onclick="openDebtModal()">+ Adicionar dívida</button>');
                 return;
             }
 
@@ -993,11 +987,7 @@
             });
 
             if (filteredItems.length === 0) {
-                container.innerHTML = `
-                    <div class="pantry-empty">
-                        <i class="fa-solid fa-box-open"></i>
-                        <p>Nenhum item com esse filtro</p>
-                    </div>`;
+                container.innerHTML = casaEmpty('🧺', 'Nada com esse filtro', 'Tenta outra busca ou outro filtro da despensa.');
                 return;
             }
 
@@ -1063,7 +1053,7 @@
         function renderHistory() {
             const list = document.getElementById('historyList');
             if (!appState.history || appState.history.length === 0) {
-                list.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Nenhuma movimentação registrada.</div>`;
+                list.innerHTML = casaEmpty('📜', 'Nenhuma movimentação ainda', 'Entradas e gastos da casa vão aparecer aqui.');
                 return;
             }
 

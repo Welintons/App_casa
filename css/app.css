@@ -367,3 +367,87 @@ html.dark .pantry-empty { background: #1e293b; border-color: #334155; }
 .pantry-filter-bar .pantry-seg-btn { padding: 10px 4px; font-size: 12px; }
 html.dark .pantry-filter-bar { background: rgba(30,41,59,.95); border-top-color: #334155; }
 body.has-pantry-bar main { padding-bottom: 7rem !important; }
+
+
+/* ===== TESTE HARD — mágica da Luna (22/12/2026) =====
+   Ousado mas calmo: verde da casa, entrada suave, toque vivo. */
+:root{
+  --casa-raio:20px; --casa-borda:rgba(22,163,74,.14);
+  --casa-sombra:0 10px 30px -18px rgba(15,23,42,.28);
+  --casa-sombra-hover:0 18px 38px -20px rgba(22,163,74,.38);
+}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(900px 420px at 85% -120px,rgba(34,197,94,.14),transparent 60%),#f8fafc!important}
+html.dark body{background:radial-gradient(900px 420px at 85% -120px,rgba(34,197,94,.16),transparent 60%),#0f172a!important}
+::selection{background:rgba(34,197,94,.28)}
+:focus-visible{outline:3px solid rgba(34,197,94,.55)!important;outline-offset:2px}
+
+/* Saudação viva */
+#houseGreeting{position:relative;padding:14px 16px;border:1px solid var(--casa-borda);border-radius:var(--casa-raio);
+  background:linear-gradient(120deg,rgba(240,253,244,.95),rgba(255,255,255,.9));box-shadow:var(--casa-sombra);overflow:hidden}
+html.dark #houseGreeting{background:linear-gradient(120deg,rgba(20,83,45,.45),rgba(30,41,59,.92))}
+#houseGreeting::after{content:"🏡";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:34px;opacity:.9;filter:drop-shadow(0 6px 10px rgba(22,163,74,.25))}
+#houseGreetingTitle{font-size:1.45rem!important;letter-spacing:-.02em;padding-right:52px}
+#houseGreetingSub{margin-top:2px;font-weight:600;padding-right:52px}
+
+/* Entrada em cascata das telas */
+@keyframes casaSobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.finance-pane.active>*{animation:casaSobe .45s cubic-bezier(.22,1,.36,1) both}
+.finance-pane.active>*:nth-child(2){animation-delay:.05s}
+.finance-pane.active>*:nth-child(3){animation-delay:.1s}
+.finance-pane.active>*:nth-child(4){animation-delay:.15s}
+.finance-pane.active>*:nth-child(n+5){animation-delay:.2s}
+
+/* Cards limpos e consistentes */
+.finance-pane .bg-white,.finance-pane .dark\:bg-slate-800{border-color:var(--casa-borda)!important;box-shadow:var(--casa-sombra)!important}
+.box-card,#ordersContainer>div,#debtsContainer>div,#historyList>div{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+@media(hover:hover){.box-card:hover,#ordersContainer>div:hover,#debtsContainer>div:hover{transform:translateY(-2px);box-shadow:var(--casa-sombra-hover)!important}}
+.box-progress-fill{background:linear-gradient(90deg,#16a34a,#22c55e)!important}
+.box-progress-fill.is-full{background:linear-gradient(90deg,#f59e0b,#fbbf24)!important}
+#totalBalance{font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+strong,[id$="Balance"],[id^="totalDebt"],#monthDeposits,#monthWithdrawals,#monthNet{font-variant-numeric:tabular-nums}
+
+/* Botões e abas com vida */
+button{transition:transform .12s ease,box-shadow .18s ease,background-color .18s ease,filter .18s ease}
+button:active{transform:scale(.96)}
+@media(hover:hover){button:hover{filter:brightness(1.04)}}
+.finance-tab{transition:background-color .18s ease,color .18s ease,transform .18s ease}
+.finance-tab:active{transform:scale(.98)}
+.finance-tab.is-active{box-shadow:inset 3px 0 0 #16a34a}
+button[onclick="quickDeposit()"],button[onclick="openQuickExpense()"]{border-radius:22px!important;box-shadow:0 16px 30px -18px rgba(15,23,42,.45)!important}
+
+/* Inputs acolhedores */
+input,select,textarea{transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+input::placeholder,textarea::placeholder{color:#94a3b8;font-weight:500}
+
+/* Estados vazios bonitos */
+.casa-empty{text-align:center;padding:38px 18px;border:1.5px dashed rgba(22,163,74,.35);border-radius:24px;
+  background:linear-gradient(180deg,rgba(240,253,244,.8),rgba(255,255,255,.6))}
+html.dark .casa-empty{background:linear-gradient(180deg,rgba(20,83,45,.28),rgba(30,41,59,.6));border-color:rgba(74,222,128,.3)}
+.casa-empty .casa-empty-emoji{font-size:40px;line-height:1;display:block;margin-bottom:10px;animation:casaFlutua 2.6s ease-in-out infinite}
+.casa-empty h4{font-weight:800;color:#1e293b;font-size:14px}
+html.dark .casa-empty h4{color:#f8fafc}
+.casa-empty p{font-size:12px;color:#64748b;margin-top:4px}
+html.dark .casa-empty p{color:#94a3b8}
+.casa-empty button{margin-top:14px;padding:9px 16px;border-radius:999px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;box-shadow:0 12px 24px -14px rgba(22,163,74,.7)}
+@keyframes casaFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* Despensa: prateleira respira, linha responde */
+.pantry-shelf{transition:box-shadow .18s ease,border-color .18s ease}
+.pantry-shelf:hover{border-color:rgba(22,163,74,.3);box-shadow:var(--casa-sombra)}
+.pantry-row{transition:background-color .15s ease}
+.pantry-stepper button:active{transform:scale(.9);background:#dcfce7}
+.pantry-filter-bar{box-shadow:0 -12px 30px -20px rgba(15,23,42,.4)}
+
+/* Alertas e selos */
+#alertsCard{border-radius:var(--casa-raio)!important;box-shadow:var(--casa-sombra)}
+#sidebarBadgePedidos{animation:casaPulso 1.8s ease-in-out infinite}
+@keyframes casaPulso{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
+/* Modal com entrada macia + fundo desfocado */
+.fixed.inset-0.z-50:not(.hidden)>div{animation:modalIn .26s cubic-bezier(.22,1,.36,1)}
+
+/* Respeita quem não quer movimento */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
