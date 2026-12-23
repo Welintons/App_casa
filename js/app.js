@@ -2453,6 +2453,11 @@
             const zzz = document.getElementById('houseCatZzz');
             if (!cat || !img || !window.CASA_CAT) return;
             Object.values(window.CASA_CAT).forEach(src => { const i = new Image(); i.src = src; });
+            const walkFrames = window.CASA_CAT_ANDANDO || [window.CASA_CAT.andando];
+            walkFrames.forEach(src => { const i = new Image(); i.src = src; });
+            let walkTimer = null, walkFrame = 0;
+            function startWalkFrames() { stopWalkFrames(); walkTimer = setInterval(() => { walkFrame = (walkFrame + 1) % walkFrames.length; img.src = walkFrames[walkFrame]; }, 170); }
+            function stopWalkFrames() { if (walkTimer) { clearInterval(walkTimer); walkTimer = null; } }
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let side = 'left';
             function pose(name, cls) {
@@ -2468,13 +2473,13 @@
                 if (document.hidden || (pane && pane.hidden)) { setTimeout(walk, 3000); return; }
                 const target = side === 'left' ? 'right' : 'left';
                 side = target;
-                pose('andando', 'is-walking');
+                pose('andando', 'is-walking'); startWalkFrames();
                 const secs = 6.5 + Math.random() * 2.5;
                 cat.style.transitionDuration = secs + 's';
                 cat.style.left = target === 'right' ? 'calc(96% - 86px)' : '4%';
                 setTimeout(pause, secs * 1000 + 250);
             }
-            function pause() {
+            function pause() { stopWalkFrames();
                 const [name, cls, ms] = pauses[pauseIdx++ % pauses.length];
                 cat.style.transitionDuration = '.45s';
                 if (side === 'right') cat.style.left = name === 'dormindo' ? 'calc(96% - 112px)' : 'calc(96% - 86px)';
@@ -2482,7 +2487,7 @@
                 setTimeout(walk, ms);
             }
             cat.style.left = '4%';
-            pose('andando', 'is-walking');
+            pose('andando', 'is-walking'); startWalkFrames();
             setTimeout(walk, 900);
         })();
 
