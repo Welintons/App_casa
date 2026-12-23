@@ -22,6 +22,8 @@
         // Prateleiras fechadas por padrão: a tela abre limpa, só os títulos.
         let collapsedShelves = { alimentos: true, limpeza: true, higiene: true, dante: true, cuscuz: true, outros: true };
         let currentUserEmail = null;
+        let currentUserId = null;
+        let houseUsersById = {};
 
         const PANTRY_SHELVES = [
             { id: 'alimentos', label: 'Alimentos', icon: '🍚' },
@@ -61,13 +63,22 @@
             select.value = suggestCategoryByName(name);
         }
 
-        function displayUserName(email) {
+        function displayUserName(email, userId) {
+            if (userId && houseUsersById[userId]) return houseUsersById[userId];
             if (!email) return null;
             const n = normalizeText(email);
             if (n.includes('mila')) return 'Mila';
             if (n.includes('wellington') || n.includes('welinton')) return 'Wellington';
-            const prefix = String(email).split('@')[0].replace(/[._-]+/g, ' ').trim();
-            return prefix ? prefix.charAt(0).toUpperCase() + prefix.slice(1) : null;
+            return null; // nunca mostrar e-mail cru na tela
+        }
+
+        function renderGreeting() {
+            const title = document.getElementById('houseGreetingTitle');
+            if (!title) return;
+            const hour = new Date().getHours();
+            const hello = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+            const name = displayUserName(currentUserEmail, currentUserId);
+            title.innerText = name ? `${hello}, ${name}!` : `${hello}!`;
         }
 
         function formatPantryUpdated(item) {
@@ -79,7 +90,7 @@
             if (d.isSame(today, 'day')) when = `hoje às ${d.format('HH:mm')}`;
             else if (d.isSame(today.subtract(1, 'day'), 'day')) when = `ontem às ${d.format('HH:mm')}`;
             else when = d.format('DD/MM/YYYY');
-            const who = displayUserName(item.updatedBy);
+            const who = displayUserName(item.updatedBy, item.updatedById);
             return `atualizado ${when}${who ? ' · ' + who : ''}`;
         }
         let currentOrderFilter = 'pending';
@@ -202,13 +213,18 @@
         async function loadFromSupabase() {
             if (!supabaseClient) return;
             try {
-                const [boxesRes, pantryRes, ordersRes, debtsRes, historyRes] = await Promise.all([
+                const [boxesRes, pantryRes, ordersRes, debtsRes, historyRes, usersRes] = await Promise.all([
                     supabaseClient.from('caixas_financeiras').select('*'),
                     supabaseClient.from('despensa_mantimentos').select('*'),
                     supabaseClient.from('pedidos_familia').select('*').order('timestamp', { ascending: false }),
                     supabaseClient.from('dividas_pendentes').select('*'),
-                    supabaseClient.from('historico_movimentacoes').select('*').order('timestamp', { ascending: false })
+                    supabaseClient.from('historico_movimentacoes').select('*').order('timestamp', { ascending: false }),
+                    supabaseClient.from('usuarios_casa_nomes').select('id,nome,apelido')
                 ]);
+                if (!usersRes.error) {
+                    houseUsersById = {};
+                    (usersRes.data || []).forEach(u => { houseUsersById[u.id] = u.apelido || u.nome; });
+                }
 
                 if (boxesRes.error) throw boxesRes.error;
                 
@@ -218,7 +234,7 @@
                 }));
 
                 appState.pantry = (pantryRes.data || []).map(p => ({
-                    id: p.id, name: p.name, qty: p.qty, ideal: p.ideal, unit: p.unit, boxId: p.box_id, category: p.category || null, updatedAt: p.updated_at || null, updatedBy: p.updated_by || null
+                    id: p.id, name: p.name, qty: p.qty, ideal: p.ideal, unit: p.unit, boxId: p.box_id, category: p.category || null, updatedAt: p.updated_at || null, updatedBy: p.updated_by || null, updatedById: p.updated_by_id || null
                 }));
 
                 appState.orders = (ordersRes.data || []).map(o => ({
@@ -231,7 +247,7 @@
                 }));
 
                 appState.history = (historyRes.data || []).map(h => ({
-                    id: h.id, boxName: h.box_name, type: h.type, amount: parseFloat(h.amount), description: h.description, timestamp: h.timestamp, comprovante: h.comprovante_url || null, autor: h.autor || null
+                    id: h.id, boxName: h.box_name, type: h.type, amount: parseFloat(h.amount), description: h.description, timestamp: h.timestamp, comprovante: h.comprovante_url || null, autor: h.autor || null, autorId: h.autor_id || null
                 }));
 
                 renderApp();
@@ -345,6 +361,7 @@
         }
 
         function renderApp() {
+            renderGreeting();
             renderSummary();
             renderBoxes();
             renderAporteSelection();
@@ -1068,7 +1085,7 @@
                             </span>
                         </div>
                         <div class="flex justify-between items-center text-[10px] text-slate-400">
-                            <span>${escapeHtml(item.description || (isDeposit ? 'Aporte' : 'Gasto'))}</span>
+                            <span>${escapeHtml(item.description || (isDeposit ? 'Aporte' : 'Gasto'))}${displayUserName(item.autor, item.autorId) ? ' · ' + escapeHtml(displayUserName(item.autor, item.autorId)) : ''}</span>
                             <span>${timeRelative}</span>
                         </div>
                     </div>
@@ -1842,6 +1859,8 @@
         // ===== Login =====
         function updateAuthUI(session) {
             currentUserEmail = (session && session.user && session.user.email) || null;
+            currentUserId = (session && session.user && session.user.id) || null;
+            renderGreeting();
             const recursos = (window.APP_CONFIG && window.APP_CONFIG.recursos) || {};
             const loginScreen = document.getElementById('loginScreen');
             const logoutBtn = document.getElementById('logoutBtn');
