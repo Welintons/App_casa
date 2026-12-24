@@ -1611,7 +1611,7 @@
             });
             const top = Object.entries(porCaixa).sort((a, b) => b[1] - a[1])[0];
             const texto = [
-                `🏡 Pé-de-Meia — ${mes.charAt(0).toUpperCase() + mes.slice(1)}`,
+                `🏡 Casinha — ${mes.charAt(0).toUpperCase() + mes.slice(1)}`,
                 `⬇️ Entrou: ${formatBRL(atual.entrou)}`,
                 `⬆️ Saiu: ${formatBRL(atual.saiu)}`,
                 `${atual.sobrou < 0 ? '📉 Faltou' : '🐷 Sobrou'}: ${formatBRL(Math.abs(atual.sobrou))}`,
@@ -1619,7 +1619,7 @@
                 `💰 Total guardado hoje: ${formatBRL((appState.boxes || []).reduce((a, b) => a + (b.balance || 0), 0))}`
             ].filter(Boolean).join('\n');
             try {
-                if (navigator.share) { await navigator.share({ title: 'Pé-de-Meia — relatório do mês', text: texto }); return; }
+                if (navigator.share) { await navigator.share({ title: 'Casinha — relatório do mês', text: texto }); return; }
                 throw new Error('sem share');
             } catch (e) {
                 try {
